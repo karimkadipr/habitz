@@ -9,7 +9,7 @@ const row = (over: Partial<HabitRow> = {}): HabitRow => ({
   color: 'sky',
   kind: 'build',
   why: null,
-  identity: null,
+  autoDone: false,
   anchorId: null,
   cue: null,
   reward: null,

@@ -18,8 +18,8 @@ export interface Habit {
   /** Default 'build'. */
   kind?: HabitKind;
   why?: string | null;
-  /** Plan 2: who this habit makes you, e.g. 'Reader'. */
-  identity?: string | null;
+  /** Counts as done on every scheduled day unless marked otherwise. */
+  autoDone?: boolean;
   /** Plan 2 habit stacking: "After <anchor>, I will…". Another habit's id. */
   anchorId?: string | null;
   /** Free-text cue when there's no anchor habit, e.g. 'I pour my coffee'. */
@@ -51,6 +51,8 @@ export interface Log {
   value: LogValue;
   /** Break mode: the need behind a slip. */
   note?: string | null;
+  /** Filled in by withAutoDone, never stored. */
+  auto?: boolean;
 }
 
 /** How one calendar day is drawn in a DotStrip / Heatmap. */

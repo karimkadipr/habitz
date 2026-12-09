@@ -7,19 +7,21 @@ import { HabitHeatmap } from '@/components/habit/HabitHeatmap';
 import { HabitIcon, useHabitTint } from '@/components/habit/HabitIcon';
 import { intentionSteps } from '@/components/habit/intention';
 import { IntentionStepper } from '@/components/habit/IntentionStepper';
-import { Button, Card, Chip, ConsistencyRing, SectionHeader, Text } from '@/components/ui';
+import { Button, Card, Chip, ConsistencyRing, Section, Text } from '@/components/ui';
 import { Dot } from '@/components/ui/DotStrip';
-import { clearLog, setEnvironment, setLog } from '@/db/repo';
+import { backdateActivation, clearLog, setEnvironment, setLog } from '@/db/repo';
 import { costKept, slipNeeds } from '@/engine/breaking';
 import { healthGoalLabel, HEALTH_METRICS } from '@/engine/health';
 import { rules } from '@/engine/config';
-import { dayMarks, votes } from '@/engine/rules';
+import { dayMarks, isScheduled, votes } from '@/engine/rules';
+import { bestStreak, currentStreak } from '@/engine/streaks';
 import type { DayMark, LogValue } from '@/engine/types';
-import { addDaysKey, fromDateKey, lastNDays } from '@/lib/date';
+import { addDaysKey, daysBetween, fromDateKey, lastNDays } from '@/lib/date';
 import { healthSource } from '@/lib/health';
 import { useHealthTotals } from '@/lib/healthSync';
+import { showSheet } from '@/store/overlay';
 import { useKeystone } from '@/store/useKeystone';
-import { space, useColors } from '@/theme';
+import { space, type as typeScale, useColors } from '@/theme';
 
 const MARK_LABEL: Record<DayMark, string> = {
   done: 'Done',
@@ -49,7 +51,7 @@ export default function HabitDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useColors();
   const { habits, logs, today, evaluation, loaded } = useKeystone();
-  const [openDay, setOpenDay] = useState<string | null>(null);
+  const [shown, setShown] = useState(14);
   const healthTotals = useHealthTotals(today);
   const habit = habits.find((h) => h.id === id);
   const tint = useHabitTint(habit?.color ?? 'moss');
@@ -76,12 +78,22 @@ export default function HabitDetailScreen() {
     );
   const steps = intentionSteps(habit, habits);
 
-  // Recent days that can be edited: last 14, not before activation. Newest first.
-  const marks14 = dayMarks(habit, logs, today, 14);
-  const recent = lastNDays(today, 14)
-    .map((date, i) => ({ date, mark: marks14[i] }))
-    .filter(({ date }) => !habit.activatedAt || date >= habit.activatedAt)
+  const streak = currentStreak(habit, logs, today);
+  const best = bestStreak(habit, logs, today);
+
+  // Every past day can be edited, also before the habit was activated. Newest first.
+  const marks = dayMarks(habit, logs, today, shown);
+  const recent = lastNDays(today, shown)
+    .map((date, i) => ({ date, mark: marks[i] }))
     .reverse();
+  const own = new Map(logs.filter((l) => l.habitId === habit.id).map((l) => [l.date, l]));
+  const dayText = (d: string, mark: DayMark) => {
+    const log = own.get(d);
+    if (log?.auto) return isBreak ? 'Clear by default' : 'Done by default';
+    const notStarted = !habit.activatedAt || d < habit.activatedAt;
+    if (!log && notStarted && isScheduled(habit, d)) return 'Not logged';
+    return markLabel[mark];
+  };
   const dayLabel = (d: string) =>
     d === today
       ? 'Today'
@@ -91,8 +103,73 @@ export default function HabitDetailScreen() {
 
   const write = (date: string, value: LogValue | null) => {
     if (value === null) clearLog(habit.id, date);
-    else setLog(habit.id, date, value);
-    setOpenDay(null);
+    else {
+      setLog(habit.id, date, value);
+      if (habit.activatedAt && date < habit.activatedAt) backdateActivation(habit.id, date);
+    }
+  };
+
+  /** Change one day, from the grid or the list. */
+  const editDay = (d: string) => {
+    const log = own.get(d);
+    const current = log && !log.auto ? log.value : null;
+    const dot = (mark: DayMark) => <Dot mark={mark} size={18} colors={colors} accent={tint.fg} />;
+    const mark = dayMarks(habit, logs, today, daysBetween(d, today) + 1)[0];
+    showSheet({
+      layout: 'list',
+      overline: habit.name,
+      title: dayLabel(d),
+      message: current ? undefined : dayText(d, mark),
+      actions: [
+        {
+          label: isBreak ? 'Stayed clear' : 'Done',
+          leading: dot('done'),
+          selected: current === 'done',
+          onPress: () => write(d, 'done'),
+        },
+        ...(isBreak
+          ? [
+              {
+                label: 'Slipped',
+                leading: dot('missed'),
+                selected: current === 'missed',
+                onPress: () => write(d, 'missed'),
+              },
+            ]
+          : [
+              {
+                label: 'Small version',
+                description: 'Still counts.',
+                leading: dot('mini'),
+                selected: current === 'mini',
+                onPress: () => write(d, 'mini'),
+              },
+              {
+                label: 'Not done',
+                leading: dot('missed'),
+                selected: current === 'missed',
+                onPress: () => write(d, 'missed'),
+              },
+            ]),
+        {
+          label: 'Rest day',
+          description: "Doesn't count for or against you.",
+          leading: dot('rest'),
+          selected: current === 'skipped',
+          onPress: () => write(d, 'skipped'),
+        },
+        ...(log && !log.auto
+          ? [
+              {
+                label: 'Clear',
+                description: habit.autoDone ? 'Back to the default.' : 'As if nothing was logged.',
+                leading: dot('future'),
+                onPress: () => write(d, null),
+              },
+            ]
+          : []),
+      ],
+    });
   };
 
   return (
@@ -112,41 +189,39 @@ export default function HabitDetailScreen() {
       <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <View style={styles.headerTop}>
-            <HabitIcon icon={habit.icon} color={habit.color} size={48} />
+            <HabitIcon icon={habit.icon} color={habit.color} size={52} />
             <Chip
               label={`#${habit.priority} · ${STATE_LABEL[habit.state]}`}
               tone={habit.state === 'active' ? 'primary' : 'neutral'}
             />
           </View>
-          <Text variant="display">{habit.name}</Text>
-          {habit.why ? (
-            <Text variant="statement" color="inkMuted">
-              {habit.why}
+          <View style={styles.titleBlock}>
+            <Text variant="display" accessibilityRole="header">
+              {habit.name}
             </Text>
-          ) : null}
+            {habit.why ? (
+              <Text variant="statement" color="inkMuted">
+                {habit.why}
+              </Text>
+            ) : null}
+          </View>
         </View>
 
-        <Card>
+        <Card padded={false}>
           <View style={styles.ringRow}>
             <ConsistencyRing
               value={status ? status.consistency : null}
+              size={104}
               caption={`last ${rules.consistencyWindowDays}`}
               accent={tint.fg}
             />
-            <View style={styles.stats}>
+            <View style={styles.status}>
               <Text variant="label" color="inkMuted">
                 {habit.activatedAt && habit.state === 'active'
                   ? `Active since ${format(fromDateKey(habit.activatedAt), 'MMM d')}`
                   : STATE_LABEL[habit.state]}
               </Text>
-              <Text variant="title">
-                {habit.identity
-                  ? `${voteCount} ${voteCount === 1 ? 'vote' : 'votes'} for ${habit.identity}`
-                  : isBreak
-                    ? `${voteCount} ${voteCount === 1 ? 'day' : 'days'} clear`
-                    : `${voteCount} ${voteCount === 1 ? 'time' : 'times'} shown up`}
-              </Text>
-              <Text variant="label" color="inkMuted">
+              <Text variant="headline">
                 {status?.stable
                   ? 'Steady.'
                   : status?.atRisk
@@ -155,15 +230,21 @@ export default function HabitDetailScreen() {
               </Text>
             </View>
           </View>
+          <View style={[styles.statStrip, { borderTopColor: colors.border }]}>
+            <Stat value={streak} label="current streak" color={tint.fg} />
+            <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+            <Stat value={best} label="best streak" />
+            <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+            <Stat value={voteCount} label={isBreak ? 'days clear' : 'times shown up'} />
+          </View>
         </Card>
 
         {steps ? (
-          <>
-            <SectionHeader title="The plan" />
+          <Section title="The plan">
             <Card>
               <IntentionStepper steps={steps} />
             </Card>
-          </>
+          </Section>
         ) : null}
 
         {cost ? (
@@ -171,7 +252,7 @@ export default function HabitDetailScreen() {
             <Text variant="overline" color="inkMuted">
               Last 30 days
             </Text>
-            <Text variant="statement">
+            <Text variant="headline">
               {formatAmount(cost.amount)} {cost.unit} kept
             </Text>
             <Text color="inkMuted">
@@ -182,8 +263,7 @@ export default function HabitDetailScreen() {
         ) : null}
 
         {isBreak && (habit.need || needs.length > 0) ? (
-          <>
-            <SectionHeader title="The need behind it" />
+          <Section title="The need behind it">
             <Card>
               {habit.need ? <Text variant="statement">{habit.need}</Text> : null}
               {needs.length > 0 ? (
@@ -199,15 +279,14 @@ export default function HabitDetailScreen() {
                 </>
               ) : null}
             </Card>
-          </>
+          </Section>
         ) : null}
 
         {environment.length > 0 ? (
-          <>
-            <SectionHeader
-              title={isBreak ? 'Make it harder' : 'Make it easy'}
-              count={`${environment.filter((e) => e.done).length}/${environment.length}`}
-            />
+          <Section
+            title={isBreak ? 'Make it harder' : 'Make it easy'}
+            count={`${environment.filter((e) => e.done).length}/${environment.length}`}
+          >
             <Card padded={false}>
               {environment.map((e, i) => (
                 <Pressable
@@ -215,9 +294,9 @@ export default function HabitDetailScreen() {
                   onPress={() => toggleStep(i)}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: e.done }}
-                  style={[
+                  style={({ pressed }) => [
                     styles.dayRow,
-                    styles.day,
+                    pressed && { backgroundColor: colors.surfaceAlt },
                     i > 0 && {
                       borderTopColor: colors.border,
                       borderTopWidth: StyleSheet.hairlineWidth,
@@ -239,7 +318,7 @@ export default function HabitDetailScreen() {
                 </Pressable>
               ))}
             </Card>
-          </>
+          </Section>
         ) : null}
 
         {habit.bundle ? (
@@ -274,84 +353,100 @@ export default function HabitDetailScreen() {
           </Card>
         ) : null}
 
-        <SectionHeader title="Last 12 weeks" />
-        <Card>
-          <HabitHeatmap habit={habit} logs={logs} today={today} accent={tint.fg} />
-        </Card>
+        <Section title="Last 12 weeks" hint="Tap a day to change it.">
+          <Card>
+            <HabitHeatmap
+              habit={habit}
+              logs={logs}
+              today={today}
+              accent={tint.fg}
+              onPressDay={editDay}
+            />
+          </Card>
+        </Section>
 
         {recent.length > 0 ? (
-          <>
-            <SectionHeader title="Recent days" />
-            <Text variant="label" color="inkMuted">
-              Tap a day to correct it.
-            </Text>
+          <Section title="Recent days">
             <Card padded={false}>
-              {recent.map(({ date: d, mark }, i) => {
-                const open = openDay === d;
-                return (
-                  <View
-                    key={d}
-                    style={[
-                      styles.day,
-                      i > 0 && {
-                        borderTopColor: colors.border,
-                        borderTopWidth: StyleSheet.hairlineWidth,
-                      },
-                    ]}
-                  >
-                    <Pressable
-                      onPress={() => setOpenDay(open ? null : d)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${dayLabel(d)}: ${markLabel[mark]}`}
-                      style={styles.dayRow}
-                    >
-                      <Dot mark={mark} size={12} colors={colors} accent={tint.fg} />
-                      <Text style={styles.dayName}>{dayLabel(d)}</Text>
-                      <Text variant="label" color="inkMuted">
-                        {markLabel[mark]}
-                      </Text>
-                    </Pressable>
-                    {open ? (
-                      <View style={styles.chips}>
-                        <Chip
-                          label={isBreak ? 'Stayed clear' : 'Done'}
-                          tone="primary"
-                          onPress={() => write(d, 'done')}
-                        />
-                        {isBreak ? (
-                          <Chip label="Slipped" onPress={() => write(d, 'missed')} />
-                        ) : (
-                          <Chip
-                            label="Small version"
-                            tone="primary"
-                            onPress={() => write(d, 'mini')}
-                          />
-                        )}
-                        <Chip label="Rest day" onPress={() => write(d, 'skipped')} />
-                        <Chip label="Clear" onPress={() => write(d, null)} />
-                      </View>
-                    ) : null}
-                  </View>
-                );
-              })}
+              {recent.map(({ date: d, mark }, i) => (
+                <Pressable
+                  key={d}
+                  onPress={() => editDay(d)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${dayLabel(d)}: ${dayText(d, mark)}`}
+                  accessibilityHint="Change this day."
+                  style={({ pressed }) => [
+                    styles.dayRow,
+                    pressed && { backgroundColor: colors.surfaceAlt },
+                    i > 0 && {
+                      borderTopColor: colors.border,
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                    },
+                  ]}
+                >
+                  <Dot mark={mark} size={12} colors={colors} accent={tint.fg} />
+                  <Text style={styles.dayName}>{dayLabel(d)}</Text>
+                  <Text variant="label" color="inkMuted">
+                    {dayText(d, mark)}
+                  </Text>
+                </Pressable>
+              ))}
             </Card>
-          </>
+            {shown < 84 ? (
+              <Button
+                label="Show earlier days"
+                variant="ghost"
+                onPress={() => setShown((n) => Math.min(n + 14, 84))}
+              />
+            ) : null}
+          </Section>
         ) : null}
       </ScrollView>
     </>
   );
 }
 
+function Stat({ value, label, color }: { value: number; label: string; color?: string }) {
+  return (
+    <View style={styles.stat} accessible accessibilityLabel={`${value} ${label}`}>
+      <Text variant="headline" style={[typeScale.numeric, color ? { color } : null]}>
+        {value}
+      </Text>
+      <Text variant="caption" color="inkMuted" numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl * 2 },
-  header: { gap: space.sm },
-  headerTop: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  ringRow: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
-  stats: { flex: 1, gap: space.xs },
-  day: { paddingHorizontal: space.lg },
-  dayRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
+  content: {
+    paddingHorizontal: space.gutter,
+    paddingTop: space.sm,
+    paddingBottom: space.xxxl,
+    gap: space.section,
+  },
+  header: { gap: space.lg },
+  headerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  titleBlock: { gap: space.sm },
+  ringRow: { flexDirection: 'row', alignItems: 'center', gap: space.xl, padding: space.lg },
+  status: { flex: 1, gap: space.xs },
+  statStrip: {
+    flexDirection: 'row',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingVertical: space.md,
+  },
+  stat: { flex: 1, alignItems: 'center', gap: space.xxs },
+  statDivider: { width: StyleSheet.hairlineWidth, marginVertical: space.xs },
+  dayRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: 52,
+    paddingHorizontal: space.lg,
+  },
   dayName: { flex: 1 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingBottom: space.md },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });
 
 function formatHealth(v: number, decimals: boolean): string {

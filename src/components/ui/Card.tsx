@@ -37,5 +37,5 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'transparent',
   },
-  padded: { padding: space.lg, gap: space.sm },
+  padded: { padding: space.lg, gap: space.md },
 });

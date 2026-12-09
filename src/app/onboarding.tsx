@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Card, Chip, RankBadge, Text, TextField } from '@/components/ui';
+import { Button, Card, IconButton, RankBadge, Segmented, Text, TextField } from '@/components/ui';
 import { createHabit, updateSettings } from '@/db/repo';
 import { moveItem } from '@/engine/rules';
 import { useToday } from '@/store/today';
@@ -47,109 +47,159 @@ export default function OnboardingScreen() {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
-        <Text variant="overline" color="inkMuted">
-          Step {step} of 3
-        </Text>
+        <View style={styles.progress} accessible accessibilityLabel={`Step ${step} of 3`}>
+          {[1, 2, 3].map((n) => (
+            <View
+              key={n}
+              style={[
+                styles.progressStep,
+                { backgroundColor: n <= step ? colors.primary : colors.surfaceAlt },
+              ]}
+            />
+          ))}
+        </View>
 
         {step === 1 ? (
           <>
-            <Text variant="display">Which habits matter to you?</Text>
-            <Text variant="statement" color="inkMuted">
-              List a few. You&apos;ll work on them a little at a time.
-            </Text>
-            {names.map((n, i) => (
-              <TextField
-                key={i}
-                placeholder={['Read', 'Move my body', 'Write'][i] ?? 'Another habit'}
-                value={n}
-                onChangeText={(t) => setNames(names.map((x, j) => (j === i ? t : x)))}
-                autoFocus={i === 0}
-              />
-            ))}
-            <Button label="Add another" variant="ghost" onPress={() => setNames([...names, ''])} />
-            <Button
-              label="Next"
-              size="lg"
-              block
-              disabled={habits.length === 0}
-              onPress={() => {
-                setNames(habits);
-                setStep(habits.length > 1 ? 2 : 3);
-              }}
+            <Intro
+              title="Which habits matter to you?"
+              message="List a few. You'll work on them a little at a time."
             />
-            <Button label="I'll set things up myself" variant="ghost" onPress={skip} />
+            <View style={styles.block}>
+              {names.map((n, i) => (
+                <TextField
+                  key={i}
+                  placeholder={['Read', 'Move my body', 'Write'][i] ?? 'Another habit'}
+                  value={n}
+                  onChangeText={(t) => setNames(names.map((x, j) => (j === i ? t : x)))}
+                  autoFocus={i === 0}
+                />
+              ))}
+              <Button
+                label="Add another"
+                variant="secondary"
+                block
+                onPress={() => setNames([...names, ''])}
+              />
+            </View>
+            <View style={styles.actions}>
+              <Button
+                label="Next"
+                size="lg"
+                block
+                disabled={habits.length === 0}
+                onPress={() => {
+                  setNames(habits);
+                  setStep(habits.length > 1 ? 2 : 3);
+                }}
+              />
+              <Button label="I'll set things up myself" variant="ghost" block onPress={skip} />
+            </View>
           </>
         ) : null}
 
         {step === 2 ? (
           <>
-            <Text variant="display">What matters most?</Text>
-            <Text variant="statement" color="inkMuted">
-              Put the most important habit first. When things slip, you&apos;ll bring that one back
-              first.
-            </Text>
-            {habits.map((name, i) => (
-              <Card key={name + i} style={styles.orderRow}>
-                <RankBadge rank={i + 1} />
-                <Text variant="title" style={styles.flex}>
-                  {name}
-                </Text>
-                <Button
-                  label="Up"
-                  variant="ghost"
-                  disabled={i === 0}
-                  accessibilityHint={`Move ${name} up`}
-                  onPress={() => setNames(moveItem(habits, i, i - 1))}
-                />
-                <Button
-                  label="Down"
-                  variant="ghost"
-                  disabled={i === habits.length - 1}
-                  accessibilityHint={`Move ${name} down`}
-                  onPress={() => setNames(moveItem(habits, i, i + 1))}
-                />
-              </Card>
-            ))}
-            <Button label="Next" size="lg" block onPress={() => setStep(3)} />
-            <Button label="Back" variant="ghost" onPress={() => setStep(1)} />
+            <Intro
+              title="What matters most?"
+              message="Put the most important habit first. When things slip, you'll bring that one back first."
+            />
+            <Card padded={false}>
+              {habits.map((name, i) => (
+                <View
+                  key={name + i}
+                  style={[
+                    styles.orderRow,
+                    i > 0 && {
+                      borderTopColor: colors.border,
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                    },
+                  ]}
+                >
+                  <RankBadge rank={i + 1} size={24} />
+                  <Text variant="title" style={styles.flex} numberOfLines={1}>
+                    {name}
+                  </Text>
+                  <IconButton
+                    icon={{ ios: 'chevron.up', android: 'keyboard_arrow_up' }}
+                    tone="plain"
+                    disabled={i === 0}
+                    accessibilityLabel={`Move ${name} up`}
+                    onPress={() => setNames(moveItem(habits, i, i - 1))}
+                  />
+                  <IconButton
+                    icon={{ ios: 'chevron.down', android: 'keyboard_arrow_down' }}
+                    tone="plain"
+                    disabled={i === habits.length - 1}
+                    accessibilityLabel={`Move ${name} down`}
+                    onPress={() => setNames(moveItem(habits, i, i + 1))}
+                  />
+                </View>
+              ))}
+            </Card>
+            <View style={styles.actions}>
+              <Button label="Next" size="lg" block onPress={() => setStep(3)} />
+              <Button label="Back" variant="ghost" block onPress={() => setStep(1)} />
+            </View>
           </>
         ) : null}
 
         {step === 3 ? (
           <>
-            <Text variant="display">Start small.</Text>
-            <Text variant="statement" color="inkMuted">
-              How many do you want to start with? The rest wait in the queue until these feel
-              steady.
-            </Text>
-            <View style={styles.chips}>
-              {Array.from({ length: maxStart }, (_, i) => i + 1).map((n) => (
-                <Chip
-                  key={n}
-                  label={String(n)}
-                  tone="primary"
-                  selected={starting === n}
-                  onPress={() => setStartCount(n)}
-                />
-              ))}
-            </View>
-            <Card tone="inset">
-              {habits.map((name, i) => (
-                <Text key={name + i} color={i < starting ? 'ink' : 'inkMuted'}>
-                  {i + 1}. {name} · {i < starting ? 'starting today' : 'in the queue'}
-                </Text>
-              ))}
-            </Card>
-            <Text variant="label" color="inkMuted">
-              Start small: two minutes counts. You can pick an icon and a color for each habit
-              later.
-            </Text>
-            <Button label="Let's begin" size="lg" block onPress={finish} />
-            <Button
-              label="Back"
-              variant="ghost"
-              onPress={() => setStep(habits.length > 1 ? 2 : 1)}
+            <Intro
+              title="Start small."
+              message="How many do you want to start with? The rest wait in the queue until these feel steady."
             />
+            <View style={styles.block}>
+              <Segmented
+                accessibilityLabel="Habits to start with"
+                options={Array.from({ length: maxStart }, (_, i) => ({
+                  value: i + 1,
+                  label: String(i + 1),
+                }))}
+                value={starting}
+                onChange={setStartCount}
+              />
+              <Card padded={false}>
+                {habits.map((name, i) => (
+                  <View
+                    key={name + i}
+                    style={[
+                      styles.orderRow,
+                      i > 0 && {
+                        borderTopColor: colors.border,
+                        borderTopWidth: StyleSheet.hairlineWidth,
+                      },
+                    ]}
+                  >
+                    <RankBadge rank={i + 1} size={24} focus={false} />
+                    <Text
+                      variant="title"
+                      color={i < starting ? 'ink' : 'inkMuted'}
+                      style={styles.flex}
+                      numberOfLines={1}
+                    >
+                      {name}
+                    </Text>
+                    <Text variant="label" color={i < starting ? 'primary' : 'inkMuted'}>
+                      {i < starting ? 'Starts today' : 'In the queue'}
+                    </Text>
+                  </View>
+                ))}
+              </Card>
+              <Text variant="label" color="inkMuted">
+                Two minutes counts. You can pick an icon and a color for each habit later.
+              </Text>
+            </View>
+            <View style={styles.actions}>
+              <Button label="Let's begin" size="lg" block onPress={finish} />
+              <Button
+                label="Back"
+                variant="ghost"
+                block
+                onPress={() => setStep(habits.length > 1 ? 2 : 1)}
+              />
+            </View>
           </>
         ) : null}
       </ScrollView>
@@ -157,10 +207,39 @@ export default function OnboardingScreen() {
   );
 }
 
+function Intro({ title, message }: { title: string; message: string }) {
+  return (
+    <View style={styles.intro}>
+      <Text variant="display" accessibilityRole="header">
+        {title}
+      </Text>
+      <Text variant="statement" color="inkMuted">
+        {message}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: space.xl, gap: space.lg, paddingBottom: space.xxl * 2 },
-  orderRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  content: {
+    paddingHorizontal: space.gutter,
+    paddingTop: space.lg,
+    paddingBottom: space.xxxl,
+    gap: space.section,
+  },
+  progress: { flexDirection: 'row', gap: space.xs },
+  progressStep: { flex: 1, height: 4, borderRadius: 2 },
+  intro: { gap: space.md },
+  block: { gap: space.md },
+  actions: { gap: space.xs },
+  orderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: 56,
+    paddingLeft: space.lg,
+    paddingRight: space.sm,
+  },
   flex: { flex: 1 },
-  chips: { flexDirection: 'row', gap: space.sm },
 });

@@ -1,4 +1,4 @@
-import { and, eq, isNull, ne } from 'drizzle-orm';
+import { and, eq, gt, isNull, ne } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 
 import { reprioritize, sectionOrder } from '@/engine/rules';
@@ -26,7 +26,8 @@ export interface HabitInput {
   color?: HabitColor;
   kind?: HabitKind;
   why?: string | null;
-  identity?: string | null;
+  /** Done by default on every scheduled day. */
+  autoDone?: boolean;
   /** Stack after this habit ("After <anchor>, I will…"). */
   anchorId?: string | null;
   cue?: string | null;
@@ -53,6 +54,7 @@ function extraFields(input: HabitInput) {
     icon: isHabitIcon(input.icon) ? input.icon : DEFAULT_HABIT_ICON,
     color: isHabitColor(input.color) ? input.color : DEFAULT_HABIT_COLOR,
     kind: input.kind ?? 'build',
+    autoDone: input.autoDone === true,
     environment: (input.environment ?? [])
       .map((e) => ({ text: e.text.trim(), done: e.done }))
       .filter((e) => e.text),
@@ -92,7 +94,6 @@ export function createHabit(
         id,
         name: input.name.trim(),
         why: clean(input.why),
-        identity: clean(input.identity),
         anchorId: input.anchorId ?? null,
         cue: clean(input.cue),
         reward: clean(input.reward),
@@ -116,7 +117,6 @@ export function updateHabit(id: string, input: HabitInput) {
     .set({
       name: input.name.trim(),
       why: clean(input.why),
-      identity: clean(input.identity),
       anchorId: input.anchorId ?? null,
       cue: clean(input.cue),
       reward: clean(input.reward),
@@ -134,6 +134,17 @@ export function setHabitState(id: string, state: HabitState, today: DateKey) {
     tx.update(habits).set(stateFields(state, today)).where(eq(habits.id, id)).run();
     normalizePriorities(tx);
   });
+}
+
+/**
+ * Logging a day before the habit was activated means it was really running
+ * then: move the start back so that day joins its history.
+ */
+export function backdateActivation(id: string, date: DateKey) {
+  db.update(habits)
+    .set({ activatedAt: date })
+    .where(and(eq(habits.id, id), eq(habits.state, 'active'), gt(habits.activatedAt, date)))
+    .run();
 }
 
 /**

@@ -60,12 +60,12 @@ export function TextField({ label, hint, serif, multiline, onFocus, onBlur, ...r
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: space.xs + 2 },
+  wrap: { gap: space.sm },
   input: {
-    minHeight: 48,
+    minHeight: 50,
     borderWidth: 1,
     borderRadius: radius.md,
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.lg,
     paddingVertical: space.md,
   },
   multiline: { minHeight: 88, textAlignVertical: 'top' },

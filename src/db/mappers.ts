@@ -49,7 +49,7 @@ export function toHabits(habitRows: HabitRow[]): HabitWithMeta[] {
       color: isHabitColor(h.color) ? h.color : DEFAULT_HABIT_COLOR,
       kind: h.kind,
       why: h.why,
-      identity: h.identity,
+      autoDone: h.autoDone,
       anchorId: h.anchorId,
       cue: h.cue,
       reward: h.reward,

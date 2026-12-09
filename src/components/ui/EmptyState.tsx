@@ -15,7 +15,7 @@ type Props = {
 export function EmptyState({ title, message, actionLabel, onAction }: Props) {
   return (
     <View style={styles.wrap}>
-      <Text variant="statement" style={styles.center}>
+      <Text variant="headline" style={styles.center}>
         {title}
       </Text>
       {message ? (

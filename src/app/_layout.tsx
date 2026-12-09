@@ -8,15 +8,23 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { OverlayHost } from '@/components/sheet/OverlayHost';
 import { Screen, Text } from '@/components/ui';
 import { db } from '@/db/client';
 import migrations from '@/db/migrations/migrations';
 import { pruneDismissals } from '@/db/repo';
 import { todayKey } from '@/lib/date';
-import { fonts, radius, useColors } from '@/theme';
+import { fonts, type, useColors } from '@/theme';
 import { useTodayRefresher } from '@/store/today';
 
 SplashScreen.preventAutoHideAsync();
+
+/** Routes drawn as a Keystone sheet: the route itself is see-through and still; the sheet moves. */
+const sheetRoute = {
+  presentation: 'transparentModal',
+  animation: 'none',
+  contentStyle: { backgroundColor: 'transparent' },
+} as const;
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -50,7 +58,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack screenOptions={{ headerShown: false, animation: 'ios_from_right' }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
         <Stack.Screen
@@ -67,10 +75,15 @@ export default function RootLayout() {
           name="habit/edit"
           options={{
             presentation: 'modal',
+            animation: 'slide_from_bottom',
             headerShown: true,
             headerShadowVisible: false,
             headerStyle: { backgroundColor: colors.bg },
-            headerTitleStyle: { fontFamily: fonts.sansSemiBold, color: colors.ink },
+            headerTitleStyle: {
+              fontFamily: fonts.sansSemiBold,
+              fontSize: type.title.fontSize,
+              color: colors.ink,
+            },
             headerTintColor: colors.primary,
           }}
         />
@@ -80,7 +93,11 @@ export default function RootLayout() {
             headerShown: true,
             headerShadowVisible: false,
             headerStyle: { backgroundColor: colors.bg },
-            headerTitleStyle: { fontFamily: fonts.sansSemiBold, color: colors.ink },
+            headerTitleStyle: {
+              fontFamily: fonts.sansSemiBold,
+              fontSize: type.title.fontSize,
+              color: colors.ink,
+            },
             headerTintColor: colors.primary,
           }}
         />
@@ -90,7 +107,11 @@ export default function RootLayout() {
             headerShown: true,
             headerShadowVisible: false,
             headerStyle: { backgroundColor: colors.bg },
-            headerTitleStyle: { fontFamily: fonts.sansSemiBold, color: colors.ink },
+            headerTitleStyle: {
+              fontFamily: fonts.sansSemiBold,
+              fontSize: type.title.fontSize,
+              color: colors.ink,
+            },
             headerTintColor: colors.primary,
           }}
         />
@@ -98,35 +119,23 @@ export default function RootLayout() {
           name="review"
           options={{
             presentation: 'modal',
+            animation: 'slide_from_bottom',
             headerShown: true,
             headerShadowVisible: false,
             headerStyle: { backgroundColor: colors.bg },
-            headerTitleStyle: { fontFamily: fonts.sansSemiBold, color: colors.ink },
+            headerTitleStyle: {
+              fontFamily: fonts.sansSemiBold,
+              fontSize: type.title.fontSize,
+              color: colors.ink,
+            },
             headerTintColor: colors.primary,
           }}
         />
-        <Stack.Screen
-          name="suggestion"
-          options={{
-            presentation: 'formSheet',
-            sheetAllowedDetents: 'fitToContents',
-            sheetGrabberVisible: true,
-            sheetCornerRadius: radius.xl,
-            contentStyle: { backgroundColor: colors.bg },
-          }}
-        />
-        <Stack.Screen
-          name="slip"
-          options={{
-            presentation: 'formSheet',
-            sheetAllowedDetents: 'fitToContents',
-            sheetGrabberVisible: true,
-            sheetCornerRadius: radius.xl,
-            contentStyle: { backgroundColor: colors.bg },
-          }}
-        />
+        <Stack.Screen name="suggestion" options={sheetRoute} />
+        <Stack.Screen name="slip" options={sheetRoute} />
         <Stack.Screen name="dev/components" options={{ headerShown: true, title: 'Gallery' }} />
       </Stack>
+      <OverlayHost />
     </GestureHandlerRootView>
   );
 }

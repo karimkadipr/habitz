@@ -107,7 +107,7 @@ export function habitStatus(habit: Habit, logs: Log[], today: DateKey): HabitSta
 }
 
 /**
- * Every done or small-version day is a vote for the identity behind the habit.
+ * Every done or small-version day is a vote for the habit.
  * All time, across pauses: votes are never taken back.
  */
 export function votes(habitId: string, logs: Log[]): number {

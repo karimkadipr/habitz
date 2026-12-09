@@ -22,7 +22,7 @@ export function ReviewBanner({ onPress }: { onPress: () => void }) {
         </Text>
         <Text variant="title">Five minutes to look back and plan the week</Text>
       </View>
-      <Text variant="label" color="primary">
+      <Text variant="button" color="primary">
         Start
       </Text>
     </Pressable>
@@ -34,8 +34,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    padding: space.lg,
+    paddingVertical: space.lg,
+    paddingHorizontal: space.lg + space.xxs,
     borderRadius: radius.lg,
   },
-  body: { flex: 1, gap: space.xs },
+  body: { flex: 1, gap: space.xs + space.xxs },
 });

@@ -4,7 +4,7 @@ import { type ColorToken, radius, space, useColors } from '@/theme';
 
 import { Text } from './Text';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerText';
 export type ButtonSize = 'md' | 'lg';
 
 type Props = {
@@ -28,6 +28,8 @@ const variantColors: Record<
   secondary: { bg: 'surface', fg: 'ink', border: 'border' },
   ghost: { bg: null, fg: 'primary' },
   danger: { bg: 'danger', fg: 'onPrimary' },
+  /** A quiet destructive action, e.g. under a Save button. */
+  dangerText: { bg: null, fg: 'danger' },
 };
 
 export function Button({
@@ -68,7 +70,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={colors[v.fg]} />
       ) : (
-        <Text variant={size === 'lg' ? 'title' : 'label'} color={v.fg}>
+        <Text variant={size === 'lg' ? 'title' : 'button'} color={v.fg}>
           {label}
         </Text>
       )}
@@ -84,7 +86,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexDirection: 'row',
   },
-  md: { minHeight: 44, paddingHorizontal: space.lg },
-  lg: { minHeight: 52, paddingHorizontal: space.xl },
+  md: { minHeight: 44, paddingHorizontal: space.lg + space.xs },
+  lg: { minHeight: 54, paddingHorizontal: space.xl },
   block: { alignSelf: 'stretch' },
 });

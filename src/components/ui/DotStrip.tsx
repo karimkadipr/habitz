@@ -53,10 +53,13 @@ export function Dot({
 }) {
   const round = { width: size, height: size, borderRadius: size / 2 };
 
+  // A key per mark: Android keeps a reused view's old background shape when only
+  // the color changes (an empty dot turning done drew as a square), so swap views.
   switch (mark) {
     case 'done':
       return (
         <View
+          key="done"
           accessibilityLabel={labels.done}
           style={[round, { backgroundColor: accent ?? colors.primary }]}
         />
@@ -65,6 +68,7 @@ export function Dot({
       // Half-filled: left half mini green, right half hollow.
       return (
         <View
+          key="mini"
           accessibilityLabel={labels.mini}
           style={[round, styles.clip, { borderWidth: 1.5, borderColor: colors.mini }]}
         >
@@ -74,6 +78,7 @@ export function Dot({
     case 'missed':
       return (
         <View
+          key="missed"
           accessibilityLabel={labels.missed}
           style={[round, { borderWidth: 1.5, borderColor: colors.missed }]}
         />
@@ -82,7 +87,7 @@ export function Dot({
     case 'future': {
       const small = Math.max(2, size / 3);
       return (
-        <View accessibilityLabel={labels[mark]} style={[round, styles.center]}>
+        <View key="empty" accessibilityLabel={labels[mark]} style={[round, styles.center]}>
           <View
             style={{
               width: small,

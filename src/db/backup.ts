@@ -58,7 +58,7 @@ function habitRow(h: unknown, i: number): HabitRow {
     color: isHabitColor(h.color) ? h.color : DEFAULT_HABIT_COLOR,
     kind: h.kind === 'break' ? 'break' : 'build',
     why: optStr(h.why),
-    identity: optStr(h.identity),
+    autoDone: h.autoDone === true,
     anchorId: optStr(h.anchorId),
     cue: optStr(h.cue),
     reward: optStr(h.reward),

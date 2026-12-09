@@ -1,9 +1,9 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Dot } from '@/components/ui/DotStrip';
 import { Text } from '@/components/ui';
 import type { DateKey, Habit, Log } from '@/engine/types';
-import { space, useColors } from '@/theme';
+import { useColors } from '@/theme';
 
 import { heatmapColumns } from './heatmapGrid';
 
@@ -17,24 +17,37 @@ type Props = {
   cell?: number;
   /** The habit's own color for done days. */
   accent?: string;
+  /** Makes past days tappable, e.g. to change what was logged. */
+  onPressDay?: (date: DateKey) => void;
+  /** The day being changed: drawn with a ring. */
+  selected?: DateKey | null;
 };
 
 /** History grid with the same dot language as DotStrip. Columns are weeks. */
-export function HabitHeatmap({ habit, logs, today, weeks = 12, cell = 12, accent }: Props) {
+export function HabitHeatmap({
+  habit,
+  logs,
+  today,
+  weeks = 12,
+  cell = 12,
+  accent,
+  onPressDay,
+  selected,
+}: Props) {
   const colors = useColors();
   const columns = heatmapColumns(habit, logs, today, weeks);
   const gap = cell * 0.5;
 
   return (
-    <View style={styles.row} accessible accessibilityLabel={`Last ${weeks} weeks of ${habit.name}`}>
+    <View
+      style={styles.row}
+      accessible={!onPressDay}
+      accessibilityLabel={`Last ${weeks} weeks of ${habit.name}`}
+    >
       <View style={{ gap }}>
         {ROW_LABELS.map((l, i) => (
           <View key={i} style={[styles.label, { height: cell }]}>
-            <Text
-              variant="label"
-              color="inkFaint"
-              style={{ fontSize: cell * 0.8, lineHeight: cell }}
-            >
+            <Text variant="caption" color="inkFaint">
               {l}
             </Text>
           </View>
@@ -45,6 +58,21 @@ export function HabitHeatmap({ habit, logs, today, weeks = 12, cell = 12, accent
           {col.map((cellData, r) =>
             cellData.date === null ? (
               <View key={r} style={{ width: cell, height: cell }} />
+            ) : onPressDay ? (
+              <Pressable
+                key={r}
+                onPress={() => onPressDay(cellData.date!)}
+                hitSlop={gap / 2}
+                accessibilityRole="button"
+                accessibilityLabel={cellData.date!}
+                style={[
+                  styles.cell,
+                  { borderRadius: cell },
+                  cellData.date === selected && { borderColor: colors.ink },
+                ]}
+              >
+                <Dot mark={cellData.mark} size={cell} colors={colors} accent={accent} />
+              </Pressable>
             ) : (
               <Dot key={r} mark={cellData.mark} size={cell} colors={colors} accent={accent} />
             ),
@@ -56,6 +84,9 @@ export function HabitHeatmap({ habit, logs, today, weeks = 12, cell = 12, accent
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: space.xs + 2 },
-  label: { width: 12, justifyContent: 'center' },
+  // Columns spread over the full width of the card.
+  row: { flexDirection: 'row', justifyContent: 'space-between' },
+  label: { width: 14, justifyContent: 'center' },
+  // The ring sits outside the dot: the negative margin keeps the grid from shifting.
+  cell: { margin: -2, borderWidth: 1, borderColor: 'transparent', padding: 1 },
 });

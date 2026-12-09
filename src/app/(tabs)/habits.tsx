@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import ReorderableList, {
   type ReorderableListReorderEvent,
   reorderItems,
@@ -9,9 +9,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { QueueRow, type RowAction, StaticRow } from '@/components/habit/QueueRow';
 import { buildItems, type ListItem, readDrop } from '@/components/habit/sections';
-import { Button, EmptyState, SectionHeader, Text } from '@/components/ui';
+import {
+  EmptyState,
+  IconButton,
+  ScreenHeader,
+  Section,
+  SectionHeader,
+  Text,
+} from '@/components/ui';
 import type { HabitWithMeta } from '@/db/mappers';
 import { deleteHabit, reorderHabits, setHabitState } from '@/db/repo';
+import { confirm, toast } from '@/store/overlay';
 import { useKeystone } from '@/store/useKeystone';
 import { space, useColors } from '@/theme';
 
@@ -41,10 +49,7 @@ export default function HabitsScreen() {
     const result = readDrop(next, maxActive);
     if (!result.ok) {
       if (result.reason === 'noSlot') {
-        Alert.alert(
-          'All slots are in use',
-          `You're working on ${maxActive} habits at a time. Move one to the queue first, or change the limit in Settings.`,
-        );
+        toast(`All ${maxActive} slots are in use. Move one to the queue first, or change the limit in Settings.`);
       }
       return;
     }
@@ -58,16 +63,19 @@ export default function HabitsScreen() {
   ];
 
   const confirmDelete = (h: HabitWithMeta) =>
-    Alert.alert(`Delete "${h.name}"?`, 'Its whole history will be removed from this phone.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => deleteHabit(h.id) },
-    ]);
+    confirm({
+      title: `Delete "${h.name}"?`,
+      message: 'Its whole history will be removed from this phone.',
+      confirmLabel: 'Delete habit',
+      destructive: true,
+      onConfirm: () => deleteHabit(h.id),
+    });
 
   if (habits.length === 0) {
     return (
       <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.bg }]}>
         <View style={styles.pad}>
-          <Text variant="display">Habits</Text>
+          <ScreenHeader title="Habits" />
           <EmptyState
             title="Start with one habit"
             message="Add the habit that matters most, with its own icon and color."
@@ -86,22 +94,30 @@ export default function HabitsScreen() {
         keyExtractor={(i) => i.key}
         onReorder={onReorder}
         contentContainerStyle={styles.pad}
-        ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={
-          <View style={styles.titleRow}>
-            <Text variant="display">Habits</Text>
-            <Button label="Add" variant="ghost" onPress={() => openEditor()} />
-          </View>
+          <ScreenHeader
+            title="Habits"
+            right={
+              <IconButton
+                icon={{ ios: 'plus', android: 'add' }}
+                accessibilityLabel="Add a habit"
+                onPress={() => openEditor()}
+              />
+            }
+          />
         }
         renderItem={({ item }) => {
           if (item.kind === 'header') {
             return item.section === 'active' ? (
-              <SectionHeader title="Active" count={`${activeCount}/${maxActive}`} />
+              <View style={styles.firstHeader}>
+                <SectionHeader title="Active" count={`${activeCount}/${maxActive}`} />
+              </View>
             ) : (
-              <View>
+              <View style={styles.header}>
                 <SectionHeader title="Queue" count={queuedCount} />
                 {queuedCount === 0 ? (
-                  <Text variant="label" color="inkFaint">
+                  <Text variant="label" color="inkMuted">
                     Habits waiting their turn go here. Drag one up when you have a free slot.
                   </Text>
                 ) : null}
@@ -123,8 +139,7 @@ export default function HabitsScreen() {
         ListFooterComponent={
           <View style={styles.footer}>
             {paused.length > 0 ? (
-              <>
-                <SectionHeader title="Paused" count={paused.length} />
+              <Section title="Paused" count={paused.length} gap={space.sm + 2}>
                 {paused.map((h) => (
                   <StaticRow
                     key={h.id}
@@ -142,21 +157,25 @@ export default function HabitsScreen() {
                     ]}
                   />
                 ))}
-              </>
+              </Section>
             ) : null}
             {archived.length > 0 ? (
-              <>
-                <SectionHeader
-                  title="Archived"
-                  count={archived.length}
-                  right={
-                    <Button
-                      label={showArchived ? 'Hide' : 'Show'}
-                      variant="ghost"
-                      onPress={() => setShowArchived(!showArchived)}
-                    />
-                  }
-                />
+              <Section
+                title="Archived"
+                count={archived.length}
+                gap={space.sm + 2}
+                right={
+                  <Text
+                    variant="button"
+                    color="primary"
+                    accessibilityRole="button"
+                    onPress={() => setShowArchived(!showArchived)}
+                    suppressHighlighting
+                  >
+                    {showArchived ? 'Hide' : 'Show'}
+                  </Text>
+                }
+              >
                 {showArchived
                   ? archived.map((h) => (
                       <StaticRow
@@ -172,7 +191,7 @@ export default function HabitsScreen() {
                       />
                     ))
                   : null}
-              </>
+              </Section>
             ) : null}
           </View>
         }
@@ -183,12 +202,9 @@ export default function HabitsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  pad: { padding: space.lg, paddingBottom: space.xxl * 2 },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: space.sm,
-  },
-  footer: { gap: space.sm, marginTop: space.sm },
+  pad: { paddingHorizontal: space.gutter, paddingTop: space.lg, paddingBottom: space.xxxl },
+  separator: { height: space.sm + 2 },
+  firstHeader: { paddingTop: space.section - space.sm - 2 },
+  header: { paddingTop: space.section - space.sm - 2, gap: space.xs },
+  footer: { gap: space.section, marginTop: space.section },
 });

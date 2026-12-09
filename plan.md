@@ -5,6 +5,16 @@ You work on a few at a time, starting with the most important. When one slips, t
 
 > **Changed 2026-12-09: no more levels.** Habits no longer have levels (no level ladder, no level-up/level-down suggestions). Instead each habit gets an **icon and a color**, chosen in the editor. "Did a small version" (`mini`) stays as a way to log a lighter day; it still counts.
 
+> **Changed 2026-12-09 (later):**
+> - **Identity removed.** "Who you're becoming" is gone from the editor and the detail screen; `habits.identity` dropped (migration 0010). The detail screen shows "N times shown up" / "N days clear".
+> - **Done by default** (`habits.auto_done`, migration 0011). Optional per habit. Every scheduled day from activation through today counts as done unless a log says otherwise. Filled in on the fly by `withAutoDone` (engine `autoDone.ts`) inside `useKeystone`, never stored. Un-checking such a habit on Today logs `missed` instead of clearing.
+> - **Streaks are back, by request.** Engine `streaks.ts`: `currentStreak` / `bestStreak` count scheduled done-or-mini days in a row; rest days and off-schedule days are passed over, and an open today doesn't break it. Shown as "N-day streak" on each Today row and on the detail screen (with the best). Still no fire icons and no "streak lost" copy.
+> - **Edit any past day.** The detail screen's day list starts at 14 days and goes back to 84 ("Show earlier days"); tapping a dot in the 12-week grid edits that day too. Build habits gain a "Not done" choice. Logging a day before activation moves `activated_at` back to it (`backdateActivation`).
+> - **Dark mode** was already in Settings → Appearance (Like the phone / Light / Dark); checked on the emulator.
+> - **No system dialogs.** Every `Alert.alert` is gone. `@/store/overlay` (`showSheet`, `confirm`, `toast`) drives `<OverlayHost />` at the root: a Keystone bottom sheet (`components/sheet/Sheet.tsx`: spring in, drag down / tap outside / Android back to close, follows the keyboard) and a top toast for short notes. Slip and suggestion are transparent routes drawn with `RouteSheet` instead of native form sheets. Editing a day, the Today long-press menu, deletes, import and permission prompts all use sheets. Pushed screens slide in from the right; the editor and review slide up from the bottom.
+> - **Spacing and type pass.** One scale in `@/theme`: `display` 34, `headline` 24 (serif), `statement` 19, `title` 16, `body` 15, `button` 15, `label` 13, `caption` 12. Spacing rhythm: `gutter` 20 at screen edges, `section` 32 between sections, `md` 12 inside one, `xs` 4 between a label and its text. New `Section`, `ScreenHeader`, `ListGroup`/`ListRow`, `Segmented`, `Switch`, `IconButton` in `components/ui`. Every screen rebuilt on it: Today (date above the title), Habits (+ button, drag handle on the right), habit page (stats card with streak, best and total), editor (grouped sections, switch for done by default, full-width icon and color grids), Settings (list rows, segmented controls), Insights, Review, Privacy, onboarding (progress bar).
+> - **Short habit editor.** The form shows only kind, icon + name, days and reminder (plus "Start" when a slot is free). Tapping the icon opens an "Icon and color" sheet. Everything optional (why, planned start, cue and reward, setup, health, need, friction, cost, done by default) sits behind a collapsed "More options" row that counts what is filled in.
+
 The ideas come from *Atomic Habits*: start small (the two-minute rule), add one habit at a time, never miss twice, build by repetitions rather than calendar days.
 
 > **Local-only.** No backend, no account, no network. All data is stored in a SQLite file on the phone (`expo-sqlite`). Data export (JSON) is the backup path for now.
@@ -190,7 +200,7 @@ Decisions made while implementing (M1):
 
 ## Plan 2: builds on the MVP (all still on-device)
 
-1. [x] **Identity and votes**: an identity per habit ("I'm someone who reads"); "142 votes for *Reader*" shown next to consistency.
+1. [x] ~~**Identity and votes**~~ (identity removed 2026-12-09; the vote count stays as "times shown up"): an identity per habit ("I'm someone who reads"); "142 votes for *Reader*" shown next to consistency.
    - `habits.identity` (migration 0002), set in the editor. `votes()` in the engine counts every done or mini day, all time, never taken back.
 2. [x] **Implementation intentions and habit stacking**: "After [habit], I will…"; the next habit's reminder fires when its anchor is checked off. Cue → habit → reward stepper (Noom style).
    - `habits.anchor_id / cue / reward` (migration 0003). Engine `stacking.ts`: an anchor only counts while it's active; chains are allowed, loops are refused in the editor (`wouldCycle`); deleting an anchor clears the link.

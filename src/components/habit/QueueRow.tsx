@@ -93,8 +93,25 @@ function QueueRowView({
             borderColor: colors.border,
             opacity: pressed ? 0.85 : 1,
           },
+          !onDrag && styles.noHandle,
         ]}
       >
+        {rank > 0 ? <RankBadge rank={rank} focus={focus} size={24} /> : null}
+        <HabitIcon icon={habit.icon} color={habit.color} size={40} />
+        <View style={styles.body}>
+          <Text variant="title" numberOfLines={1}>
+            {habit.name}
+          </Text>
+          <Text variant="label" color="inkMuted" numberOfLines={1}>
+            {scheduleLabel(habit.scheduleDays)}
+          </Text>
+        </View>
+        {startsLater ? (
+          <Chip
+            label={`Starts ${format(fromDateKey(habit.plannedStart!), 'MMM d')}`}
+            tone="primary"
+          />
+        ) : null}
         {onDrag ? (
           <Pressable
             accessibilityLabel="Drag to reorder"
@@ -111,48 +128,33 @@ function QueueRowView({
             ))}
           </Pressable>
         ) : null}
-        <RankBadge rank={rank} focus={focus} />
-        <HabitIcon icon={habit.icon} color={habit.color} size={36} />
-        <View style={styles.body}>
-          <Text variant="title" numberOfLines={1}>
-            {habit.name}
-          </Text>
-          <Text variant="label" color="inkMuted" numberOfLines={1}>
-            {scheduleLabel(habit.scheduleDays)}
-          </Text>
-        </View>
-        {startsLater ? (
-          <Chip
-            label={`Starts ${format(fromDateKey(habit.plannedStart!), 'MMM d')}`}
-            tone="primary"
-          />
-        ) : null}
       </Pressable>
     </Swipeable>
   );
 }
 
 const styles = StyleSheet.create({
-  swipe: { borderRadius: radius.md },
+  swipe: { borderRadius: radius.lg },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    minHeight: 64,
+    minHeight: 68,
     paddingVertical: space.md,
-    paddingRight: space.lg,
-    paddingLeft: space.sm,
-    borderRadius: radius.md,
+    paddingLeft: space.md + 2,
+    paddingRight: space.xs,
+    borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  handle: { width: 28, height: 44, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  grip: { width: 14, height: 2, borderRadius: 1 },
-  body: { flex: 1, gap: 2 },
+  noHandle: { paddingRight: space.lg },
+  handle: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  grip: { width: 16, height: 2, borderRadius: 1 },
+  body: { flex: 1, gap: space.xxs },
   actions: { flexDirection: 'row', alignItems: 'stretch', paddingLeft: space.sm, gap: space.xs },
   action: {
     width: 80,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
   },
 });

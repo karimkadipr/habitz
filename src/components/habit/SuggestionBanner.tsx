@@ -28,7 +28,7 @@ export function SuggestionBanner({ suggestion, habit, onPress }: Props) {
         </Text>
         <Text variant="title">{copy.title}</Text>
       </View>
-      <Text variant="label" color="primary">
+      <Text variant="button" color="primary">
         Open
       </Text>
     </Pressable>
@@ -40,8 +40,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    padding: space.lg,
+    paddingVertical: space.lg,
+    paddingHorizontal: space.lg + space.xxs,
     borderRadius: radius.lg,
   },
-  body: { flex: 1, gap: space.xs },
+  body: { flex: 1, gap: space.xs + space.xxs },
 });

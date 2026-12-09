@@ -8,6 +8,8 @@ export const lightColors = {
   surface: '#FFFFFF',
   surfaceAlt: '#EFECE5',
   border: '#E4E0D8',
+  /** Dims the screen behind a sheet. */
+  scrim: 'rgba(28, 27, 25, 0.42)',
 
   // text
   ink: '#1C1B19',
@@ -34,6 +36,7 @@ export const darkColors: Palette = {
   surface: '#1E1D1B',
   surfaceAlt: '#2A2926',
   border: '#34322E',
+  scrim: 'rgba(0, 0, 0, 0.6)',
   ink: '#F2EFE8',
   inkMuted: '#A9A49B',
   inkFaint: '#6E6A63',

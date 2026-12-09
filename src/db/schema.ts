@@ -16,8 +16,8 @@ export const habits = sqliteTable('habits', {
     .notNull()
     .default('build'),
   why: text('why'),
-  /** Who this habit makes you, e.g. 'Reader'. Each done/mini day is a vote for it. */
-  identity: text('identity'),
+  /** Done by default: each scheduled day counts as done unless marked otherwise. */
+  autoDone: integer('auto_done', { mode: 'boolean' }).notNull().default(false),
   /** Habit stacking: "After <anchor>, I will…". Another habit's id; cleared when it's deleted. */
   anchorId: text('anchor_id'),
   /** Free-text cue when there's no anchor habit, e.g. 'I pour my coffee'. */

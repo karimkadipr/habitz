@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { reviewHeadline, weekTally } from '@/components/habit/reviewCopy';
 import { suggestionCopy } from '@/components/habit/suggestionCopy';
-import { Button, Card, DotStrip, RankBadge, SectionHeader, Text } from '@/components/ui';
+import { Button, Card, DotStrip, IconButton, RankBadge, Section, Text } from '@/components/ui';
 import { reorderHabits, setHabitState, updateSettings } from '@/db/repo';
 import { weekReview } from '@/engine/review';
 import { moveItem, sectionOrder, suggestionKey } from '@/engine/rules';
@@ -68,8 +68,7 @@ export default function WeeklyReviewScreen() {
         </View>
 
         {review.habits.length > 0 ? (
-          <>
-            <SectionHeader title="Your week" />
+          <Section title="Your week">
             <Card padded={false}>
               {review.habits.map((w, i) => {
                 const h = byId(w.habitId);
@@ -98,15 +97,14 @@ export default function WeeklyReviewScreen() {
                 );
               })}
             </Card>
-          </>
+          </Section>
         ) : null}
 
         {review.slipped.length > 0 ? (
-          <>
-            <SectionHeader title="What slipped" />
-            <Text variant="label" color="inkMuted">
-              Make it smaller rather than stopping. Showing up matters more than size.
-            </Text>
+          <Section
+            title="What slipped"
+            hint="Make it smaller rather than stopping. Showing up matters more than size."
+          >
             {review.slipped.map((id) => {
               const h = byId(id);
               if (!h) return null;
@@ -150,12 +148,11 @@ export default function WeeklyReviewScreen() {
                 </Card>
               );
             })}
-          </>
+          </Section>
         ) : null}
 
         {decisions.length > 0 ? (
-          <>
-            <SectionHeader title="Decisions" />
+          <Section title="Decisions">
             {decisions.map((s) => {
               const h = byId(s.habitId);
               if (!h) return null;
@@ -174,15 +171,14 @@ export default function WeeklyReviewScreen() {
                 </Card>
               );
             })}
-          </>
+          </Section>
         ) : null}
 
         {active.length > 1 ? (
-          <>
-            <SectionHeader title="Order for next week" />
-            <Text variant="label" color="inkMuted">
-              The top one is protected first when things get busy.
-            </Text>
+          <Section
+            title="Order for next week"
+            hint="The top one is protected first when things get busy."
+          >
             <Card padded={false}>
               {active.map((h, i) => (
                 <View
@@ -195,26 +191,28 @@ export default function WeeklyReviewScreen() {
                     },
                   ]}
                 >
-                  <RankBadge rank={h.priority} focus={false} />
+                  <RankBadge rank={h.priority} focus={false} size={24} />
                   <Text variant="title" numberOfLines={1} style={styles.grow}>
                     {h.name}
                   </Text>
-                  <Button
-                    label="Up"
-                    variant="ghost"
+                  <IconButton
+                    icon={{ ios: 'chevron.up', android: 'keyboard_arrow_up' }}
+                    tone="plain"
+                    accessibilityLabel={`Move ${h.name} up`}
                     disabled={i === 0}
                     onPress={() => moveActive(i, i - 1)}
                   />
-                  <Button
-                    label="Down"
-                    variant="ghost"
+                  <IconButton
+                    icon={{ ios: 'chevron.down', android: 'keyboard_arrow_down' }}
+                    tone="plain"
+                    accessibilityLabel={`Move ${h.name} down`}
                     disabled={i === active.length - 1}
                     onPress={() => moveActive(i, i + 1)}
                   />
                 </View>
               ))}
             </Card>
-          </>
+          </Section>
         ) : null}
 
         <Button label="Finish review" size="lg" block onPress={finish} />
@@ -224,8 +222,13 @@ export default function WeeklyReviewScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl * 2 },
-  header: { gap: space.sm, marginBottom: space.sm },
+  content: {
+    paddingHorizontal: space.gutter,
+    paddingTop: space.lg,
+    paddingBottom: space.xxxl,
+    gap: space.section,
+  },
+  header: { gap: space.sm },
   weekRow: {
     flexDirection: 'row',
     alignItems: 'center',

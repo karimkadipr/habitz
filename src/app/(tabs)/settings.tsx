@@ -1,20 +1,31 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, Chip, Screen, SectionHeader, Text, TextField } from '@/components/ui';
+import {
+  Button,
+  Chip,
+  ListGroup,
+  ListRow,
+  Screen,
+  Section,
+  Segmented,
+  Text,
+  TextField,
+} from '@/components/ui';
 import type { Appearance } from '@/db/mappers';
 import { applyReminderToUnset, deleteAllData, importAll, updateSettings } from '@/db/repo';
 import { pickBackup, shareBackup } from '@/lib/backupFile';
 import { cancelAllReminders, ensureNotificationPermission } from '@/lib/notifications';
 import { formatTime, parseTime, REMINDER_PRESETS } from '@/lib/reminderPlan';
+import { confirm, toast } from '@/store/overlay';
 import { useKeystone } from '@/store/useKeystone';
 import { space } from '@/theme';
 
 const SLOT_OPTIONS = [1, 2, 3, 4, 5];
 const APPEARANCES: { value: Appearance; label: string }[] = [
-  { value: 'system', label: 'Like the phone' },
+  { value: 'system', label: 'Automatic' },
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
 ];
@@ -42,15 +53,15 @@ export default function SettingsScreen() {
   const applyToUnset = () => {
     if (!defaultReminderTime) return;
     const n = applyReminderToUnset(defaultReminderTime);
-    Alert.alert(
-      'Reminders set',
+    toast(
       `${n} ${n === 1 ? 'habit' : 'habits'} will now remind you at ${defaultReminderTime}.`,
+      'success',
     );
   };
 
   const exportData = () =>
     shareBackup().catch(() =>
-      Alert.alert('Could not export', 'Something went wrong while preparing the file.'),
+      toast('Could not export. Something went wrong while preparing the file.'),
     );
 
   const importData = async () => {
@@ -60,110 +71,87 @@ export default function SettingsScreen() {
     }));
     if (picked.status === 'canceled') return;
     if (picked.status === 'invalid') {
-      Alert.alert('Could not import', picked.error);
+      toast(`Could not import. ${picked.error}`);
       return;
     }
     const { backup, fileName } = picked;
     const days = backup.logs.filter((l) => l.value === 'done' || l.value === 'mini').length;
-    Alert.alert(
-      'Replace everything on this phone?',
-      `${fileName}: ${backup.habits.length} habits, ${days} days shown up. What's on this phone now will be replaced.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Replace',
-          style: 'destructive',
-          onPress: () => {
-            try {
-              importAll(backup);
-              Alert.alert('Backup restored', 'Your habits and history are back.');
-            } catch {
-              Alert.alert('Could not import', 'Nothing was changed.');
-            }
-          },
-        },
-      ],
-    );
+    confirm({
+      title: 'Replace everything on this phone?',
+      message: `${fileName}: ${backup.habits.length} habits, ${days} days shown up. What's on this phone now will be replaced.`,
+      confirmLabel: 'Replace',
+      destructive: true,
+      onConfirm: () => {
+        try {
+          importAll(backup);
+          toast('Backup restored. Your habits and history are back.', 'success');
+        } catch {
+          toast('Could not import. Nothing was changed.');
+        }
+      },
+    });
   };
 
   const confirmDeleteAll = () =>
-    Alert.alert(
-      'Delete all data?',
-      'Every habit and every day you logged will be removed from this phone. Export first if you want a copy.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete everything',
-          style: 'destructive',
-          onPress: () => {
-            deleteAllData();
-            cancelAllReminders();
-            router.replace('/onboarding');
-          },
-        },
-      ],
-    );
+    confirm({
+      title: 'Delete all data?',
+      message:
+        'Every habit and every day you logged will be removed from this phone. Export first if you want a copy.',
+      confirmLabel: 'Delete everything',
+      destructive: true,
+      onConfirm: () => {
+        deleteAllData();
+        cancelAllReminders();
+        router.replace('/onboarding');
+      },
+    });
 
   return (
     <Screen title="Settings">
-      <SectionHeader title="Habits at a time" />
-      <Card>
-        <Text color="inkMuted">
-          How many habits you work on at once. Fewer is easier to keep up.
-        </Text>
-        <View style={styles.chips}>
-          {SLOT_OPTIONS.map((n) => (
-            <Chip
-              key={n}
-              label={String(n)}
-              tone="primary"
-              selected={maxActive === n}
-              onPress={() => updateSettings({ maxActive: n })}
-            />
-          ))}
-        </View>
+      <Section
+        title="Habits at a time"
+        hint="How many habits you work on at once. Fewer is easier to keep up."
+      >
+        <Segmented
+          accessibilityLabel="Habits at a time"
+          options={SLOT_OPTIONS.map((n) => ({ value: n, label: String(n) }))}
+          value={maxActive}
+          onChange={(n) => updateSettings({ maxActive: n })}
+        />
         {activeCount > maxActive ? (
           <Text variant="label" color="inkMuted">
             You have {activeCount} active. Nothing changes until you move some to the queue.
           </Text>
         ) : null}
-      </Card>
+      </Section>
 
-      <SectionHeader title="Insights" />
-      <Card>
-        <Text color="inkMuted">
-          Consistency by priority over the last 8 weeks, and where you are in the valley of
-          disappointment.
-        </Text>
-        <Button
-          label="Open insights"
-          variant="secondary"
-          onPress={() => router.push('/insights')}
-        />
-      </Card>
+      <Section title="Look back">
+        <ListGroup>
+          <ListRow
+            icon={{ ios: 'chart.bar.fill', android: 'bar_chart' }}
+            iconTone="primary"
+            title="Insights"
+            subtitle="Consistency by priority, last 8 weeks"
+            onPress={() => router.push('/insights')}
+          />
+          <ListRow
+            icon={{ ios: 'calendar', android: 'calendar_month' }}
+            iconTone="primary"
+            title="Weekly review"
+            subtitle="Look back, then plan the next week"
+            onPress={() => router.push('/review')}
+          />
+        </ListGroup>
+      </Section>
 
-      <SectionHeader title="Weekly review" />
-      <Card>
-        <Text color="inkMuted">
-          Offered on Sundays: look back at the week, decide what to start next and set the order for
-          the next one.
-        </Text>
-        <Button
-          label="Review this week"
-          variant="secondary"
-          onPress={() => router.push('/review')}
-        />
-      </Card>
-
-      <SectionHeader title="Reminders" />
-      <Card>
-        <Text color="inkMuted">
-          New habits start with this reminder time. You can still change it on each habit, and
-          reminders only come on the days a habit is scheduled.
-        </Text>
+      <Section
+        title="Reminders"
+        hint="New habits start with this time. Each habit can still have its own, and reminders only come on the days it's scheduled."
+      >
         <View style={styles.wrap}>
           <Chip
             label="None"
+            tone="primary"
             selected={!defaultReminderTime}
             onPress={() => setDefaultReminder(null)}
           />
@@ -193,56 +181,68 @@ export default function SettingsScreen() {
         />
         {defaultReminderTime && unsetCount > 0 ? (
           <Button
-            label={`Use ${defaultReminderTime} for ${unsetCount} ${unsetCount === 1 ? 'habit' : 'habits'} with no reminder`}
+            label={`Use ${defaultReminderTime} for ${unsetCount} ${unsetCount === 1 ? 'habit' : 'habits'} without one`}
             variant="secondary"
+            block
             onPress={applyToUnset}
           />
         ) : null}
-      </Card>
+      </Section>
 
-      <SectionHeader title="Appearance" />
-      <Card>
-        <View style={styles.wrap}>
-          {APPEARANCES.map((a) => (
-            <Chip
-              key={a.value}
-              label={a.label}
-              tone="primary"
-              selected={appearance === a.value}
-              onPress={() => updateSettings({ appearance: a.value })}
-            />
-          ))}
-        </View>
-      </Card>
-
-      <SectionHeader title="Your data" />
-      <Card>
-        <Text color="inkMuted">
-          Everything is stored on this phone only. No account, no servers.
-        </Text>
-        <Button label="Export a backup" variant="secondary" onPress={exportData} />
-        <Button label="Import a backup" variant="secondary" onPress={importData} />
-        <Button label="Privacy" variant="ghost" onPress={() => router.push('/privacy')} />
-        <Button label="Delete all data" variant="danger" onPress={confirmDeleteAll} />
-      </Card>
-
-      {__DEV__ ? (
-        <Button
-          label="Component gallery"
-          variant="ghost"
-          onPress={() => router.push('/dev/components')}
+      <Section title="Appearance">
+        <Segmented
+          accessibilityLabel="Appearance"
+          options={APPEARANCES}
+          value={appearance}
+          onChange={(a) => updateSettings({ appearance: a })}
         />
-      ) : null}
+      </Section>
 
-      <Text variant="label" color="inkFaint" style={styles.version}>
-        Keystone {Constants.expoConfig?.version ?? ''}
-      </Text>
+      <Section title="Your data" hint="Everything stays on this phone. No account, no servers.">
+        <ListGroup>
+          <ListRow
+            icon={{ ios: 'square.and.arrow.up', android: 'ios_share' }}
+            title="Export a backup"
+            onPress={exportData}
+          />
+          <ListRow
+            icon={{ ios: 'square.and.arrow.down', android: 'download' }}
+            title="Import a backup"
+            onPress={importData}
+          />
+          <ListRow
+            icon={{ ios: 'lock.fill', android: 'lock' }}
+            title="Privacy"
+            onPress={() => router.push('/privacy')}
+          />
+        </ListGroup>
+        <ListGroup>
+          <ListRow
+            icon={{ ios: 'trash', android: 'delete' }}
+            tone="danger"
+            title="Delete all data"
+            onPress={confirmDeleteAll}
+          />
+        </ListGroup>
+      </Section>
+
+      <View style={styles.footer}>
+        {__DEV__ ? (
+          <Button
+            label="Component gallery"
+            variant="ghost"
+            onPress={() => router.push('/dev/components')}
+          />
+        ) : null}
+        <Text variant="caption" color="inkFaint">
+          Keystone {Constants.expoConfig?.version ?? ''}
+        </Text>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', gap: space.sm, marginTop: space.sm },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
-  version: { textAlign: 'center', marginTop: space.lg },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  footer: { alignItems: 'center', gap: space.xs },
 });

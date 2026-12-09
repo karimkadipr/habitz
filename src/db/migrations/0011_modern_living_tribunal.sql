@@ -1,0 +1,1 @@
+ALTER TABLE `habits` ADD `auto_done` integer DEFAULT false NOT NULL;

@@ -42,7 +42,11 @@ export function Chip({ label, tone = 'neutral', selected = false, onPress }: Pro
       accessibilityState={{ selected }}
       hitSlop={hitSlop}
       onPress={onPress}
-      style={({ pressed }) => [styles.base, { backgroundColor: bg, opacity: pressed ? 0.75 : 1 }]}
+      style={({ pressed }) => [
+        styles.base,
+        styles.pressable,
+        { backgroundColor: bg, opacity: pressed ? 0.75 : 1 },
+      ]}
     >
       {content}
     </Pressable>
@@ -52,8 +56,11 @@ export function Chip({ label, tone = 'neutral', selected = false, onPress }: Pro
 const styles = StyleSheet.create({
   base: {
     alignSelf: 'flex-start',
+    justifyContent: 'center',
     borderRadius: radius.pill,
     paddingHorizontal: space.md,
-    paddingVertical: space.xs + 2,
+    minHeight: 28,
   },
+  /** Tappable chips get a full-size target. */
+  pressable: { minHeight: 36, paddingHorizontal: space.md + 2 },
 });

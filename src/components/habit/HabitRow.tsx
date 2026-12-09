@@ -24,6 +24,8 @@ type Props = {
   note?: string | null;
   /** Not scheduled today: shown quieter, still checkable. */
   restDay?: boolean;
+  /** Scheduled days done in a row, running into today. */
+  streak?: number;
 };
 
 /** Icon · name · DotStrip · big check, all in the habit's color. Rows come in priority order. */
@@ -36,6 +38,7 @@ export function HabitRow({
   onMore,
   onPress,
   restDay,
+  streak = 0,
   cue,
   upNext,
   note,
@@ -60,11 +63,12 @@ export function HabitRow({
         {
           backgroundColor: colors.surface,
           borderColor: focus ? colors.focus : upNext ? colors.primary : colors.border,
+          borderWidth: focus || upNext ? 1.5 : StyleSheet.hairlineWidth,
           opacity: restDay ? 0.7 : pressed ? 0.9 : 1,
         },
       ]}
     >
-      <HabitIcon icon={habit.icon} color={habit.color} />
+      <HabitIcon icon={habit.icon} color={habit.color} size={44} />
       <View style={styles.body}>
         <View style={styles.titleRow}>
           <Text variant="title" numberOfLines={1} style={styles.name}>
@@ -77,7 +81,18 @@ export function HabitRow({
             {subtitle}
           </Text>
         ) : null}
-        <DotStrip days={marks} accent={tint.fg} />
+        <View style={styles.dotsRow}>
+          <DotStrip days={marks} accent={tint.fg} />
+          {streak > 0 ? (
+            <Text
+              variant="label"
+              style={{ color: tint.fg }}
+              accessibilityLabel={`${streak} ${isBreak ? 'clear ' : ''}${streak === 1 ? 'day' : 'days'} in a row`}
+            >
+              {streakLabel(streak)}
+            </Text>
+          ) : null}
+        </View>
       </View>
       <CheckButton
         state={state}
@@ -93,6 +108,11 @@ export function HabitRow({
       />
     </Pressable>
   );
+}
+
+/** "12-day streak": short enough to sit after the dots. */
+export function streakLabel(n: number): string {
+  return `${n}-day streak`;
 }
 
 function breakSubtitle(state: CheckState, note?: string | null): string {
@@ -119,12 +139,14 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
-    padding: space.lg,
+    gap: space.md + 2,
+    paddingVertical: space.md + 2,
+    paddingLeft: space.md + 2,
+    paddingRight: space.lg,
     borderRadius: radius.lg,
-    borderWidth: 1,
   },
   body: { flex: 1, gap: space.xs },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   name: { flexShrink: 1 },
+  dotsRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

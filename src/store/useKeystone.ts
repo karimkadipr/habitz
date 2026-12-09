@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { db } from '@/db/client';
 import { type Appearance, type HabitWithMeta, toHabits, toLogs, toSettings } from '@/db/mappers';
 import { dismissals, habits, logs, settings } from '@/db/schema';
+import { withAutoDone } from '@/engine/autoDone';
 import { evaluate, type Evaluation } from '@/engine/rules';
 import type { Log } from '@/engine/types';
 
@@ -46,7 +47,8 @@ export function useKeystone(): KeystoneData {
 
   return useMemo(() => {
     const all = toHabits(habitRows);
-    const logList = toLogs(logRows);
+    // Done-by-default days are filled in here, so every screen and rule sees them.
+    const logList = withAutoDone(all, toLogs(logRows), today);
     const s = toSettings(settingsRows[0]);
     return {
       today,

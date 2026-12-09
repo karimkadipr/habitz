@@ -42,5 +42,5 @@ export function FocusCard({ habit, onDoMini }: Props) {
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', marginTop: space.sm },
+  actions: { flexDirection: 'row', marginTop: space.xs },
 });

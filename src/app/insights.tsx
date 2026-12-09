@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ValleyChart } from '@/components/habit/ValleyChart';
 import { WeekBars } from '@/components/habit/WeekBars';
-import { Card, Chip, EmptyState, RankBadge, SectionHeader, Text } from '@/components/ui';
+import { Card, Chip, EmptyState, RankBadge, Section, Text } from '@/components/ui';
 import { VALLEY_HORIZON, valleyCurve, weeklyConsistency } from '@/engine/insights';
 import { useKeystone } from '@/store/useKeystone';
 import { space, useColors } from '@/theme';
@@ -34,58 +34,59 @@ export default function InsightsScreen() {
           />
         ) : (
           <>
-            <SectionHeader title={`Consistency, last ${WEEKS} weeks`} />
-            <Text variant="label" color="inkMuted">
-              By priority. The top habits are the ones to protect when life gets busy.
-            </Text>
-            {active.map((h) => (
-              <Card key={h.id}>
-                <View style={styles.titleRow}>
-                  <RankBadge rank={h.priority} focus={false} />
-                  <Text variant="title" numberOfLines={1} style={styles.grow}>
-                    {h.name}
-                  </Text>
-                </View>
-                <WeekBars weeks={weeklyConsistency(h, logs, today, WEEKS)} />
-              </Card>
-            ))}
+            <Section
+              title={`Consistency, last ${WEEKS} weeks`}
+              hint="By priority. The top habits are the ones to protect when life gets busy."
+            >
+              {active.map((h) => (
+                <Card key={h.id}>
+                  <View style={styles.titleRow}>
+                    <RankBadge rank={h.priority} focus={false} size={24} />
+                    <Text variant="title" numberOfLines={1} style={styles.grow}>
+                      {h.name}
+                    </Text>
+                  </View>
+                  <WeekBars weeks={weeklyConsistency(h, logs, today, WEEKS)} />
+                </Card>
+              ))}
+            </Section>
 
-            <SectionHeader title="The valley of disappointment" />
-            <Text variant="label" color="inkMuted">
-              Effort adds up day by day. Results compound, so for weeks they feel smaller than the
-              work. That gap is normal, not a sign it isn&apos;t working.
-            </Text>
-            {active.length > 1 ? (
-              <View style={styles.chips}>
-                {active.map((h) => (
-                  <Chip
-                    key={h.id}
-                    label={h.name}
-                    tone="primary"
-                    selected={picked?.id === h.id}
-                    onPress={() => setPickedId(h.id)}
-                  />
-                ))}
-              </View>
-            ) : null}
-            {picked && last ? (
-              <Card>
-                <Text variant="title">
-                  {last.votes} {last.votes === 1 ? 'vote' : 'votes'} in {last.day + 1}{' '}
-                  {last.day === 0 ? 'day' : 'days'}
-                </Text>
-                <ValleyChart points={valley} />
-                <Text variant="label" color="inkMuted">
-                  {last.votes >= VALLEY_HORIZON
-                    ? 'Past the valley: this is where it starts to feel automatic.'
-                    : `Habits take around ${VALLEY_HORIZON} days to feel automatic. Keep voting.`}
-                </Text>
-                <Text variant="label" color="inkFaint">
-                  Effort is your real check-ins. The results line is an illustration of compounding,
-                  not a measurement.
-                </Text>
-              </Card>
-            ) : null}
+            <Section
+              title="The valley of disappointment"
+              hint="Effort adds up day by day. Results compound, so for weeks they feel smaller than the work. That gap is normal, not a sign it isn't working."
+            >
+              {active.length > 1 ? (
+                <View style={styles.chips}>
+                  {active.map((h) => (
+                    <Chip
+                      key={h.id}
+                      label={h.name}
+                      tone="primary"
+                      selected={picked?.id === h.id}
+                      onPress={() => setPickedId(h.id)}
+                    />
+                  ))}
+                </View>
+              ) : null}
+              {picked && last ? (
+                <Card>
+                  <Text variant="headline">
+                    {last.votes} {last.votes === 1 ? 'vote' : 'votes'} in {last.day + 1}{' '}
+                    {last.day === 0 ? 'day' : 'days'}
+                  </Text>
+                  <ValleyChart points={valley} />
+                  <Text variant="label" color="inkMuted">
+                    {last.votes >= VALLEY_HORIZON
+                      ? 'Past the valley: this is where it starts to feel automatic.'
+                      : `Habits take around ${VALLEY_HORIZON} days to feel automatic. Keep voting.`}
+                  </Text>
+                  <Text variant="caption" color="inkFaint">
+                    Effort is your real check-ins. The results line is an illustration of
+                    compounding, not a measurement.
+                  </Text>
+                </Card>
+              ) : null}
+            </Section>
           </>
         )}
       </ScrollView>
@@ -94,7 +95,12 @@ export default function InsightsScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl * 2 },
+  content: {
+    paddingHorizontal: space.gutter,
+    paddingTop: space.lg,
+    paddingBottom: space.xxxl,
+    gap: space.section,
+  },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   grow: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
