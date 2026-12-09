@@ -1,0 +1,3 @@
+src/db/migrations
+node_modules
+.expo

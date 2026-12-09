@@ -1,0 +1,104 @@
+import { StyleSheet, View } from 'react-native';
+
+import type { DayMark } from '@/engine/types';
+import { type Palette, useColors } from '@/theme';
+
+type Props = {
+  /** Oldest first. Usually 7 or 14 days. */
+  days: DayMark[];
+  size?: number;
+  /** The habit's own color for done days. Defaults to the primary moss. */
+  accent?: string;
+};
+
+const labels: Record<DayMark, string> = {
+  done: 'done',
+  mini: 'small version',
+  missed: 'missed',
+  rest: 'rest',
+  future: 'upcoming',
+};
+
+/**
+ * ● done · ◐ mini · ○ missed (hollow, never red) · · rest / future.
+ */
+export function DotStrip({ days, size = 8, accent }: Props) {
+  const colors = useColors();
+  const done = days.filter((d) => d === 'done' || d === 'mini').length;
+  const counted = days.filter((d) => d !== 'rest' && d !== 'future').length;
+
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${done} of ${counted} days done`}
+      style={[styles.row, { gap: size * 0.6 }]}
+    >
+      {days.map((d, i) => (
+        <Dot key={i} mark={d} size={size} colors={colors} accent={accent} />
+      ))}
+    </View>
+  );
+}
+
+export function Dot({
+  mark,
+  size,
+  colors,
+  accent,
+}: {
+  mark: DayMark;
+  size: number;
+  colors: Palette;
+  accent?: string;
+}) {
+  const round = { width: size, height: size, borderRadius: size / 2 };
+
+  switch (mark) {
+    case 'done':
+      return (
+        <View
+          accessibilityLabel={labels.done}
+          style={[round, { backgroundColor: accent ?? colors.primary }]}
+        />
+      );
+    case 'mini':
+      // Half-filled: left half mini green, right half hollow.
+      return (
+        <View
+          accessibilityLabel={labels.mini}
+          style={[round, styles.clip, { borderWidth: 1.5, borderColor: colors.mini }]}
+        >
+          <View style={{ width: size / 2, height: size, backgroundColor: colors.mini }} />
+        </View>
+      );
+    case 'missed':
+      return (
+        <View
+          accessibilityLabel={labels.missed}
+          style={[round, { borderWidth: 1.5, borderColor: colors.missed }]}
+        />
+      );
+    case 'rest':
+    case 'future': {
+      const small = Math.max(2, size / 3);
+      return (
+        <View accessibilityLabel={labels[mark]} style={[round, styles.center]}>
+          <View
+            style={{
+              width: small,
+              height: small,
+              borderRadius: small / 2,
+              backgroundColor: colors.inkFaint,
+            }}
+          />
+        </View>
+      );
+    }
+  }
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center' },
+  clip: { overflow: 'hidden' },
+  center: { alignItems: 'center', justifyContent: 'center' },
+});
