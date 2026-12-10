@@ -14,11 +14,11 @@ export default function PrivacyScreen() {
         <View style={styles.intro}>
           <Text variant="headline">Your data stays on this phone</Text>
           <Text color="inkMuted">
-            Keystone has no account, no server and no analytics. It makes no network requests.
+            Habitz has no account, no server and no analytics. It makes no network requests.
           </Text>
         </View>
 
-        <Section title="What Keystone stores">
+        <Section title="What Habitz stores">
           <Card>
             <Text>
               Your habits, the days you log, and your settings, in a database inside the app. You
@@ -30,7 +30,7 @@ export default function PrivacyScreen() {
         <Section title="Health data">
           <Card>
             <Text>
-              Only if you link a habit to it, Keystone reads today’s steps, mindful minutes,
+              Only if you link a habit to it, Habitz reads today’s steps, mindful minutes,
               exercise minutes or last night’s sleep from Apple Health or Health Connect. It reads
               only the kinds you link, only while the app is open, and only to mark that habit done.
             </Text>

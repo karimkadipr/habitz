@@ -347,7 +347,7 @@ export default function HabitDetailScreen() {
               </Text>
             ) : (
               <Text variant="label" color="inkMuted">
-                No data read yet today. Check that Keystone may read it.
+                No data read yet today. Check that Habitz may read it.
               </Text>
             )}
           </Card>

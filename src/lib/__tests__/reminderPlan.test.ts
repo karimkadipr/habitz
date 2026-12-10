@@ -2,7 +2,15 @@ import { describe, expect, it } from '@jest/globals';
 
 import type { Habit } from '@/engine/types';
 
-import { parseTime, planReminders, stackNudge } from '../reminderPlan';
+import {
+  DAILY_CAP,
+  parseTime,
+  planCheckIns,
+  planComebacks,
+  planNotifications,
+  planReminders,
+  stackNudge,
+} from '../reminderPlan';
 
 const TODAY = '2026-12-08'; // Tuesday
 
@@ -112,5 +120,95 @@ describe('stackNudge', () => {
       title: 'After Coffee: Read',
       body: 'Now is a good moment.',
     });
+  });
+});
+
+describe('planCheckIns', () => {
+  const input = { ...base, checkInTime: '20:00', habits: [habit({ reminderTime: null })] };
+
+  it('sends one evening note per day while habits are open', () => {
+    const r = planCheckIns(input);
+    expect(r).toHaveLength(7);
+    expect(r[0]).toMatchObject({
+      kind: 'checkIn',
+      date: TODAY,
+      hour: 20,
+      title: 'Read is still open',
+    });
+  });
+
+  it('names every open habit, and skips the ones already logged', () => {
+    const habits = [
+      habit({ id: 'a', name: 'Read' }),
+      habit({ id: 'b', name: 'Walk' }),
+      habit({ id: 'c', name: 'Stretch' }),
+    ];
+    const [all] = planCheckIns({ ...input, habits });
+    expect(all).toMatchObject({
+      title: '3 habits still open',
+      body: 'Read, Walk and Stretch. A small version counts.',
+    });
+
+    const logs = [{ habitId: 'b', date: TODAY, value: 'done' as const }];
+    const [today] = planCheckIns({ ...input, habits, logs });
+    expect(today.body).toBe('Read and Stretch. A small version counts.');
+  });
+
+  it('stays quiet when everything is logged, the time has passed, or it is off', () => {
+    const logs = [{ habitId: 'h', date: TODAY, value: 'done' as const }];
+    expect(planCheckIns({ ...input, logs })[0].date).not.toBe(TODAY);
+    expect(planCheckIns({ ...input, nowMinutes: 21 * 60 })[0].date).not.toBe(TODAY);
+    expect(planCheckIns({ ...input, checkInTime: null })).toEqual([]);
+  });
+
+  it('leaves out done-by-default and inactive habits', () => {
+    const habits = [habit({ autoDone: true }), habit({ id: 'q', state: 'queued' })];
+    expect(planCheckIns({ ...input, habits })).toEqual([]);
+  });
+});
+
+describe('planComebacks', () => {
+  it('plans notes 3, 8 and 15 days out', () => {
+    const r = planComebacks({ habits: [habit()], today: TODAY });
+    expect(r.map((x) => x.date)).toEqual(['2026-12-11', '2026-12-16', '2026-12-23']);
+    expect(r.every((x) => x.kind === 'comeback' && x.habitId === null)).toBe(true);
+  });
+
+  it('has nothing to say without an active habit', () => {
+    expect(planComebacks({ habits: [habit({ state: 'queued' })], today: TODAY })).toEqual([]);
+  });
+});
+
+describe('planNotifications', () => {
+  const input = { ...base, checkInTime: '20:00', comebackNudges: true };
+
+  it('combines reminders, check-ins and comebacks in time order', () => {
+    const r = planNotifications({ ...input, habits: [habit()] });
+    expect(r.filter((x) => x.kind === 'reminder')).toHaveLength(7);
+    expect(r.filter((x) => x.kind === 'checkIn')).toHaveLength(7);
+    expect(r.filter((x) => x.kind === 'comeback')).toHaveLength(3);
+    const stamps = r.map((x) => `${x.date} ${x.hour}:${x.minute}`);
+    expect([...stamps].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))).toEqual(stamps);
+  });
+
+  it('never drops a habit reminder, but skips extras once a day is full', () => {
+    const habits = Array.from({ length: DAILY_CAP }, (_, i) =>
+      habit({ id: `h${i}`, name: `H${i}` }),
+    );
+    const r = planNotifications({ ...input, habits }).filter((x) => x.date === TODAY);
+    expect(r).toHaveLength(DAILY_CAP);
+    expect(r.every((x) => x.kind === 'reminder')).toBe(true);
+  });
+
+  it('keeps room for comebacks under the pending limit', () => {
+    const habits = Array.from({ length: 12 }, (_, i) => habit({ id: `h${i}` }));
+    const r = planNotifications({ ...input, habits, max: 20 });
+    expect(r).toHaveLength(20);
+    expect(r.filter((x) => x.kind === 'comeback')).toHaveLength(3);
+  });
+
+  it('can turn comebacks off', () => {
+    const r = planNotifications({ ...input, comebackNudges: false, habits: [habit()] });
+    expect(r.some((x) => x.kind === 'comeback')).toBe(false);
   });
 });

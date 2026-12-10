@@ -11,7 +11,7 @@ import { type Backup, EXPORT_VERSION } from '../backup';
 /** Everything on this phone, as one JSON document (the backup path for now). */
 export function exportAll(exportedAt: string) {
   return {
-    app: 'keystone',
+    app: 'keystone', // the export format's tag; kept so older backups still import
     version: EXPORT_VERSION,
     exportedAt,
     settings: db.select().from(settings).all()[0] ?? null,

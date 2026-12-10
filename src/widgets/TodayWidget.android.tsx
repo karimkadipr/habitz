@@ -1,51 +1,100 @@
-import { Column, Text } from '@expo/ui/jetpack-compose';
-import { background, fillMaxSize, paddingAll } from '@expo/ui/jetpack-compose/modifiers';
+import { Box, Button, Column, LazyColumn, Row, Spacer, Text } from '@expo/ui/jetpack-compose';
+import {
+  background,
+  cornerRadius,
+  fillMaxSize,
+  fillMaxWidth,
+  height,
+  padding,
+  paddingAll,
+  size,
+  width,
+} from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 import type { TodayWidgetProps } from '@/lib/widgetData';
+import { readWidgetProps } from '../../modules/widget-taps';
 
 import type { WidgetBridge } from './types';
 
 /**
- * Read-only on Android: expo-widgets can't tell a closed app about a tap there, and
- * the app can't read the widget's stored props back, so a check-off could be lost.
- * Runs in the widget runtime: no imports, hooks or outer values.
+ * Today's habits, each with a check circle in its own color. Tapping an open circle
+ * fills it at once (the widget keeps the tick in its props) and the app logs it in the
+ * background: see `modules/widget-taps` and the widget task in `backgroundTasks`.
+ *
+ * Runs in the widget runtime: no imports, hooks or outer values, so everything,
+ * helpers included, lives inside this function.
  */
 const TodayWidgetLayout = (props: TodayWidgetProps, env: WidgetEnvironment) => {
   'widget';
-  const c = env.colorScheme === 'dark' ? props.colors.dark : props.colors.light;
-  const allDone = props.total > 0 && props.done >= props.total;
+  const dark = env.colorScheme === 'dark';
+  const c = dark ? props.colors.dark : props.colors.light;
+  const checked = props.checked ?? [];
+  const isDone = (item: TodayWidgetProps['items'][number]) =>
+    item.done || checked.includes(item.id);
+  const done = Math.min(props.total, props.done + checked.length);
 
-  return (
-    <Column
-      verticalArrangement={{ spacedBy: 6 }}
-      modifiers={[fillMaxSize(), background(c.bg), paddingAll(14)]}
-    >
-      <Text color={c.inkMuted} style={{ typography: 'labelMedium' }}>
-        {props.total > 0 ? `${props.dateLabel} · ${props.done} of ${props.total}` : props.dateLabel}
-      </Text>
-      {props.total === 0 ? (
-        <Text color={c.ink} style={{ typography: 'titleMedium' }}>
-          Nothing planned today
-        </Text>
-      ) : allDone || props.items.length === 0 ? (
-        <Text color={c.ink} style={{ typography: 'titleMedium' }}>
-          All done for today
+  let headline = `${done} of ${props.total} done`;
+  if (props.total === 0) headline = 'Nothing planned today';
+  else if (done >= props.total) headline = 'All done for today';
+
+  const circle = (fg: string, filled: boolean) => (
+    <Box contentAlignment="center" modifiers={[size(30, 30), cornerRadius(15), background(fg)]}>
+      {filled ? (
+        <Text color={c.onPrimary} style={{ fontSize: 16, fontWeight: 'bold' }}>
+          ✓
         </Text>
       ) : (
-        props.items.map((item) => (
-          <Column key={item.id}>
-            <Text color={c.ink} maxLines={1} style={{ typography: 'titleSmall' }}>
-              {item.name}
-            </Text>
-            {item.line ? (
-              <Text color={c.inkMuted} maxLines={1} style={{ typography: 'bodySmall' }}>
-                {item.line}
-              </Text>
-            ) : null}
-          </Column>
-        ))
+        <Box modifiers={[size(25, 25), cornerRadius(13), background(c.bg)]} />
       )}
+    </Box>
+  );
+
+  return (
+    <Column modifiers={[fillMaxSize(), cornerRadius(24), background(c.bg), paddingAll(16)]}>
+      <Text color={c.inkMuted} style={{ typography: 'labelMedium' }}>
+        {props.dateLabel}
+      </Text>
+      <Text color={c.ink} style={{ typography: 'titleMedium' }}>
+        {headline}
+      </Text>
+      <Spacer modifiers={[height(8)]} />
+      <LazyColumn modifiers={[fillMaxWidth()]}>
+        {props.items.map((item) => {
+          const tint = dark ? item.tint.dark : item.tint.light;
+          const itemDone = isDone(item);
+          return (
+            <Row
+              key={item.id}
+              verticalAlignment="center"
+              modifiers={[fillMaxWidth(), padding(0, 5, 0, 5)]}
+            >
+              {itemDone ? (
+                circle(tint.fg, true)
+              ) : (
+                <Button onClick={() => ({ checked: [...checked, item.id] })}>
+                  {circle(tint.fg, false)}
+                </Button>
+              )}
+              <Spacer modifiers={[width(12)]} />
+              <Column>
+                <Text
+                  color={itemDone ? c.inkMuted : c.ink}
+                  maxLines={2}
+                  style={{ typography: 'titleSmall' }}
+                >
+                  {item.name}
+                </Text>
+                {item.line && !itemDone ? (
+                  <Text color={c.inkMuted} maxLines={1} style={{ typography: 'bodySmall' }}>
+                    {item.line}
+                  </Text>
+                ) : null}
+              </Column>
+            </Row>
+          );
+        })}
+      </LazyColumn>
     </Column>
   );
 };
@@ -54,11 +103,15 @@ const TodayWidget = createWidget<TodayWidgetProps>('TodayWidget', TodayWidgetLay
 export default TodayWidget;
 
 export const widgetBridge: WidgetBridge = {
-  canCheckOff: false,
+  canCheckOff: true,
   push(timeline) {
-    // No timelines on Android: show today; the app refreshes it on every open.
+    // No timelines on Android: show today; the app and the background refresh redraw it.
     if (timeline[0]) TodayWidget.updateSnapshot(timeline[0].props);
   },
-  readChecks: async () => [],
+  async readChecks() {
+    const props = readWidgetProps('TodayWidget') as Partial<TodayWidgetProps> | null;
+    return props?.date ? [{ date: props.date, checked: props.checked ?? [] }] : [];
+  },
+  // Taps reach the app through the widget task (modules/widget-taps), open or closed.
   onCheck: () => () => {},
 };

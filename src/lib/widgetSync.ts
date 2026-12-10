@@ -7,14 +7,32 @@ import type { KeystoneData } from '@/store/useKeystone';
 import { widgetBridge } from '@/widgets/TodayWidget';
 
 import { fromDateKey, todayKey } from './date';
-import { pendingWidgetChecks, widgetTimeline } from './widgetData';
+import type { Snapshot } from '@/store/snapshot';
+
+import { pendingWidgetChecks, type TodayWidgetProps, widgetTimeline } from './widgetData';
 
 /** Write ticks made on the widget into SQLite. Returns how many were new. */
-async function reconcile(habits: Habit[], logs: Log[]): Promise<number> {
+export async function reconcileWidgetChecks(habits: Habit[], logs: Log[]): Promise<number> {
   const entries = await widgetBridge.readChecks().catch(() => []);
   const pending = pendingWidgetChecks(entries, habits, logs, todayKey());
   for (const { habitId, date } of pending) setLog(habitId, date, 'done');
   return pending.length;
+}
+
+/** Redraw the widget from a snapshot of the data, for work that runs without a screen. */
+export function redrawWidget({ habits, logs, today, focusId }: Snapshot) {
+  pushTimeline(widgetTimeline(habits, logs, today, focusId));
+}
+
+/** Each day takes over at its own midnight; today's entry starts now. */
+function pushTimeline(days: TodayWidgetProps[]) {
+  try {
+    widgetBridge.push(
+      days.map((props, i) => ({ date: i === 0 ? new Date() : fromDateKey(props.date), props })),
+    );
+  } catch {
+    // No widget support in this build (e.g. Expo Go): nothing to draw.
+  }
 }
 
 /**
@@ -31,7 +49,7 @@ export function useWidgetSync({ habits, logs, today, evaluation }: KeystoneData,
   const run = useEffectEvent(() => {
     if (busy.current) return;
     busy.current = true;
-    reconcile(habits, logs).finally(() => {
+    reconcileWidgetChecks(habits, logs).finally(() => {
       busy.current = false;
       setSynced((n) => n + 1);
     });
@@ -69,13 +87,6 @@ export function useWidgetSync({ habits, logs, today, evaluation }: KeystoneData,
   const key = JSON.stringify(timeline);
   useEffect(() => {
     if (!ready || synced === 0 || busy.current) return;
-    const days = JSON.parse(key) as typeof timeline;
-    try {
-      widgetBridge.push(
-        days.map((props, i) => ({ date: i === 0 ? new Date() : fromDateKey(props.date), props })),
-      );
-    } catch {
-      // No widget support in this build (e.g. Expo Go): nothing to draw.
-    }
+    pushTimeline(JSON.parse(key) as typeof timeline);
   }, [key, ready, synced]);
 }

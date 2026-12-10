@@ -52,6 +52,8 @@ describe('toSettings', () => {
       lastReviewOn: null,
       defaultReminderTime: null,
       appearance: 'system',
+      checkInTime: '20:00',
+      comebackNudges: true,
     });
   });
 
@@ -63,6 +65,8 @@ describe('toSettings', () => {
       lastReviewOn: null,
       defaultReminderTime: '07:30',
       appearance: 'sepia',
+      checkInTime: null,
+      comebackNudges: false,
     };
     expect(toSettings(row)).toMatchObject({ appearance: 'system', defaultReminderTime: '07:30' });
   });

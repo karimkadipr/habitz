@@ -21,6 +21,9 @@ export interface KeystoneData {
   lastReviewOn: string | null;
   defaultReminderTime: string | null;
   appearance: Appearance;
+  /** Evening check-in time; null = off. */
+  checkInTime: string | null;
+  comebackNudges: boolean;
   /** False until the first read from SQLite has landed. */
   loaded: boolean;
   evaluation: Evaluation;
@@ -59,6 +62,8 @@ export function useKeystone(): KeystoneData {
       lastReviewOn: s.lastReviewOn,
       defaultReminderTime: s.defaultReminderTime,
       appearance: s.appearance,
+      checkInTime: s.checkInTime,
+      comebackNudges: s.comebackNudges,
       loaded: !!habitsAt && !!settingsAt && !!logsAt,
       evaluation: evaluate({
         habits: all,

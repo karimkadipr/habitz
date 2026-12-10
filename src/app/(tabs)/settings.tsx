@@ -11,6 +11,7 @@ import {
   Screen,
   Section,
   Segmented,
+  Switch,
   Text,
   TextField,
 } from '@/components/ui';
@@ -24,6 +25,7 @@ import { useKeystone } from '@/store/useKeystone';
 import { space } from '@/theme';
 
 const SLOT_OPTIONS = [1, 2, 3, 4, 5];
+const CHECK_IN_TIMES = ['19:00', '20:00', '21:00', '22:00'];
 const APPEARANCES: { value: Appearance; label: string }[] = [
   { value: 'system', label: 'Automatic' },
   { value: 'light', label: 'Light' },
@@ -31,7 +33,8 @@ const APPEARANCES: { value: Appearance; label: string }[] = [
 ];
 
 export default function SettingsScreen() {
-  const { maxActive, habits, defaultReminderTime, appearance } = useKeystone();
+  const { maxActive, habits, defaultReminderTime, appearance, checkInTime, comebackNudges } =
+    useKeystone();
   const activeCount = habits.filter((h) => h.state === 'active').length;
   const unsetCount = habits.filter((h) => h.state !== 'archived' && !h.reminderTime).length;
 
@@ -42,6 +45,16 @@ export default function SettingsScreen() {
   const setDefaultReminder = (time: string | null) => {
     updateSettings({ defaultReminderTime: time });
     if (time) ensureNotificationPermission();
+  };
+
+  const setCheckIn = (time: string | null) => {
+    updateSettings({ checkInTime: time });
+    if (time) ensureNotificationPermission();
+  };
+
+  const setComebacks = (on: boolean) => {
+    updateSettings({ comebackNudges: on });
+    if (on) ensureNotificationPermission();
   };
 
   const saveCustomTime = () => {
@@ -189,6 +202,42 @@ export default function SettingsScreen() {
         ) : null}
       </Section>
 
+      <Section
+        title="Evening check-in"
+        hint="One note in the evening naming the habits still open that day. Nothing comes if they're all done."
+      >
+        <View style={styles.wrap}>
+          <Chip
+            label="Off"
+            tone="primary"
+            selected={!checkInTime}
+            onPress={() => setCheckIn(null)}
+          />
+          {CHECK_IN_TIMES.map((t) => (
+            <Chip
+              key={t}
+              label={t}
+              tone="primary"
+              selected={checkInTime === t}
+              onPress={() => setCheckIn(t)}
+            />
+          ))}
+        </View>
+        <ListGroup>
+          <ListRow
+            title="Nudge me when I'm away"
+            subtitle="A gentle note after 3, 8 and 15 days without opening Habitz."
+            trailing={
+              <Switch
+                value={comebackNudges}
+                onChange={setComebacks}
+                accessibilityLabel="Nudge me when I'm away"
+              />
+            }
+          />
+        </ListGroup>
+      </Section>
+
       <Section title="Appearance">
         <Segmented
           accessibilityLabel="Appearance"
@@ -235,7 +284,7 @@ export default function SettingsScreen() {
           />
         ) : null}
         <Text variant="caption" color="inkFaint">
-          Keystone {Constants.expoConfig?.version ?? ''}
+          Habitz {Constants.expoConfig?.version ?? ''}
         </Text>
       </View>
     </Screen>

@@ -76,6 +76,10 @@ export const settings = sqliteTable('settings', {
   defaultReminderTime: text('default_reminder_time'),
   /** 'system' | 'light' | 'dark'. */
   appearance: text('appearance').notNull().default('system'),
+  /** Evening check-in ('HH:mm') listing habits still open; null = off. */
+  checkInTime: text('check_in_time').default('20:00'),
+  /** Gentle reminders after a few days away from the app. */
+  comebackNudges: integer('comeback_nudges', { mode: 'boolean' }).notNull().default(true),
 });
 
 /** A suggestion the user dismissed. Hidden for that habit on that day only. */

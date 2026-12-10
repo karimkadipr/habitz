@@ -8,10 +8,11 @@ import { upNext } from '@/engine/stacking';
 import type { Habit } from '@/engine/types';
 import {
   type PlannedReminder,
-  planReminders,
+  planNotifications,
   STACK_NUDGE_MINUTES,
   stackNudge,
 } from '@/lib/reminderPlan';
+import { readSnapshotNow } from '@/store/snapshot';
 import type { KeystoneData } from '@/store/useKeystone';
 
 /** Local notifications only. Nothing leaves the phone. */
@@ -26,7 +27,28 @@ Notifications.setNotificationHandler({
   }),
 });
 
+/** Buttons on a habit's reminder. Each logs the day without opening the app. */
+export const REMINDER_ACTIONS = { done: 'done', mini: 'mini' } as const;
+const CATEGORIES = { build: 'habit-build', break: 'habit-break' } as const;
+
+let categoriesReady: Promise<unknown> | null = null;
+
+function ensureCategories() {
+  const quiet = { opensAppToForeground: false };
+  categoriesReady ??= Promise.all([
+    Notifications.setNotificationCategoryAsync(CATEGORIES.build, [
+      { identifier: REMINDER_ACTIONS.done, buttonTitle: 'Done', options: quiet },
+      { identifier: REMINDER_ACTIONS.mini, buttonTitle: 'Small version', options: quiet },
+    ]),
+    Notifications.setNotificationCategoryAsync(CATEGORIES.break, [
+      { identifier: REMINDER_ACTIONS.done, buttonTitle: 'Stayed clear', options: quiet },
+    ]),
+  ]);
+  return categoriesReady;
+}
+
 async function ensureChannel() {
+  await ensureCategories();
   if (Platform.OS !== 'android') return;
   // Android 13+ only shows the permission prompt once a channel exists.
   await Notifications.setNotificationChannelAsync(CHANNEL, {
@@ -80,7 +102,8 @@ export function applyReminderPlan(plan: PlannedReminder[]): Promise<void> {
         content: {
           title: r.title,
           body: r.body,
-          data: { kind: 'reminder', habitId: r.habitId },
+          data: { kind: r.kind, habitId: r.habitId, date: r.date },
+          ...(r.habitKind ? { categoryIdentifier: CATEGORIES[r.habitKind] } : {}),
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -132,16 +155,29 @@ function pruneStackNudges(upNextIds: string[]): Promise<void> {
   );
 }
 
-/** Keep scheduled reminders in step with the data. Mount once, under the tabs. */
-export function useReminderSync({ habits, logs, today, evaluation }: KeystoneData, ready: boolean) {
+type PlanSource = Pick<
+  KeystoneData,
+  'habits' | 'logs' | 'today' | 'checkInTime' | 'comebackNudges'
+> & {
+  focusId: string | null;
+};
+
+/** Reminders, the evening check-in and comeback notes, as of now. */
+function currentPlan(data: PlanSource): PlannedReminder[] {
   const now = new Date();
-  const plan = planReminders({
-    habits,
-    logs,
-    focusId: evaluation.focusId,
-    today,
-    nowMinutes: now.getHours() * 60 + now.getMinutes(),
-  });
+  return planNotifications({ ...data, nowMinutes: now.getHours() * 60 + now.getMinutes() });
+}
+
+/** Re-plan from the database. For code that runs without a screen (buttons, background refresh). */
+export function refreshReminders(): Promise<void> {
+  const { settings, ...snapshot } = readSnapshotNow();
+  return applyReminderPlan(currentPlan({ ...snapshot, ...settings }));
+}
+
+/** Keep scheduled reminders in step with the data. Mount once, under the tabs. */
+export function useReminderSync(data: KeystoneData, ready: boolean) {
+  const { habits, logs, today, evaluation } = data;
+  const plan = currentPlan({ ...data, focusId: evaluation.focusId });
   // Only re-schedule when the plan itself changes.
   const key = JSON.stringify(plan);
 

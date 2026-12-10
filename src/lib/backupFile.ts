@@ -14,16 +14,16 @@ import { exportAll } from '@/db/repo';
 export async function shareBackup(now = new Date()) {
   const json = JSON.stringify(exportAll(now.toISOString()), null, 2);
   if (!(await Sharing.isAvailableAsync())) {
-    await Share.share({ title: 'Keystone data', message: json });
+    await Share.share({ title: 'Habitz data', message: json });
     return;
   }
-  const file = new File(Paths.cache, `keystone-${format(now, 'yyyy-MM-dd')}.json`);
+  const file = new File(Paths.cache, `habitz-${format(now, 'yyyy-MM-dd')}.json`);
   file.create({ overwrite: true });
   await file.write(json);
   await Sharing.shareAsync(file.uri, {
     mimeType: 'application/json',
     UTI: 'public.json',
-    dialogTitle: 'Save your Keystone backup',
+    dialogTitle: 'Save your Habitz backup',
   });
 }
 

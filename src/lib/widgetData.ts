@@ -5,11 +5,17 @@ import { isScheduled } from '@/engine/rules';
 import { stackOrder } from '@/engine/stacking';
 import type { DateKey, Habit, Log } from '@/engine/types';
 import { darkColors, lightColors, type Palette } from '@/theme/colors';
+import {
+  DEFAULT_HABIT_COLOR,
+  type HabitColor,
+  habitColors,
+  type HabitTint,
+} from '@/theme/habitColors';
 
 import { addDaysKey, daysBetween, fromDateKey } from './date';
 
-/** Habits the widget lists, at most. A small widget shows the first one. */
-export const WIDGET_ITEMS = 3;
+/** Habits the widget lists, at most (Android scrolls; iPhone shows the first open ones). */
+export const WIDGET_ITEMS = 8;
 /** Days of timeline written ahead, so the widget turns over at midnight on its own. */
 export const WIDGET_DAYS_AHEAD = 2;
 /** Widget check-offs older than this are not written back (the day is long gone). */
@@ -20,6 +26,9 @@ export interface WidgetItem {
   name: string;
   /** The cue ("After coffee"), "Stay clear today" for break habits, or empty. */
   line: string;
+  /** Already done (or a small version) today. */
+  done: boolean;
+  tint: { light: HabitTint; dark: HabitTint };
 }
 
 export interface WidgetColors {
@@ -27,6 +36,8 @@ export interface WidgetColors {
   ink: string;
   inkMuted: string;
   primary: string;
+  surface: string;
+  onPrimary: string;
 }
 
 const pick = (p: Palette): WidgetColors => ({
@@ -34,6 +45,8 @@ const pick = (p: Palette): WidgetColors => ({
   ink: p.ink,
   inkMuted: p.inkMuted,
   primary: p.primary,
+  surface: p.surface,
+  onPrimary: p.onPrimary,
 });
 
 /** Theme tokens, handed to the widget (it can't import the theme itself). */
@@ -56,25 +69,23 @@ function line(h: Habit): string {
   return h.cue?.trim() ? `After ${h.cue.trim()}` : '';
 }
 
+type WidgetHabit = Habit & { color?: HabitColor };
+
 /**
- * What the widget shows on `date`: open habits in Today's order, the focus habit first.
+ * What the widget shows on `date`: today's habits, open ones first, then those done.
  * For future days there are no logs yet, so everything scheduled is open.
  */
 export function widgetProps(
-  habits: Habit[],
+  habits: WidgetHabit[],
   logs: Log[],
   date: DateKey,
   focusId: string | null,
 ): TodayWidgetProps {
   const rows = todayRows(habits, logs, date);
-  const logged = new Set(logs.filter((l) => l.date === date).map((l) => l.habitId));
-  const open = stackOrder(rows.scheduled).filter((h) => !logged.has(h.id));
-  const focus = open.find((h) => h.id === focusId);
-  const ordered = focus ? [focus, ...open.filter((h) => h !== focus)] : open;
   return {
     date,
     dateLabel: format(fromDateKey(date), 'EEE, MMM d'),
-    items: ordered.slice(0, WIDGET_ITEMS).map((h) => ({ id: h.id, name: h.name, line: line(h) })),
+    items: todaysItems(rows.scheduled, logs, date, focusId).slice(0, WIDGET_ITEMS),
     done: rows.done,
     total: rows.total,
     checked: [],
@@ -82,9 +93,39 @@ export function widgetProps(
   };
 }
 
+/**
+ * Open habits in Today's order with the focus habit on top, then the ones done.
+ * Anything answered another way (planned rest, missed) is left out: there is nothing to tick.
+ */
+function todaysItems(
+  scheduled: WidgetHabit[],
+  logs: Log[],
+  date: DateKey,
+  focusId: string | null,
+): WidgetItem[] {
+  const answers = new Map(logs.filter((l) => l.date === date).map((l) => [l.habitId, l.value]));
+  const inOrder = stackOrder(scheduled);
+  const open = withFocusFirst(
+    inOrder.filter((h) => !answers.has(h.id)),
+    focusId,
+  );
+  const done = inOrder.filter((h) => ['done', 'mini'].includes(answers.get(h.id) ?? ''));
+  return [...open.map((h) => toItem(h, false)), ...done.map((h) => toItem(h, true))];
+}
+
+function withFocusFirst<H extends Habit>(habits: H[], focusId: string | null): H[] {
+  const focus = habits.find((h) => h.id === focusId);
+  return focus ? [focus, ...habits.filter((h) => h !== focus)] : habits;
+}
+
+function toItem(h: WidgetHabit, done: boolean): WidgetItem {
+  const tint = habitColors[h.color ?? DEFAULT_HABIT_COLOR];
+  return { id: h.id, name: h.name, line: line(h), done, tint };
+}
+
 /** Today plus the next days; only today knows the focus habit and today's logs. */
 export function widgetTimeline(
-  habits: Habit[],
+  habits: WidgetHabit[],
   logs: Log[],
   today: DateKey,
   focusId: string | null,

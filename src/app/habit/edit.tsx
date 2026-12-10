@@ -197,7 +197,7 @@ function EditorForm({
         if (!ok) {
           showSheet({
             title: `${healthSource.name} is off`,
-            message: `Allow Keystone to read ${HEALTH_METRICS[healthMetric].label.toLowerCase()} in ${healthSource.name} so this habit can check itself off.`,
+            message: `Allow Habitz to read ${HEALTH_METRICS[healthMetric].label.toLowerCase()} in ${healthSource.name} so this habit can check itself off.`,
             actions: [
               { label: 'Open settings', onPress: () => Linking.openSettings() },
               { label: 'Not now', tone: 'ghost' },
@@ -212,7 +212,7 @@ function EditorForm({
         if (!granted) {
           showSheet({
             title: 'Reminders are off',
-            message: 'Allow notifications for Keystone in your phone settings to get reminders.',
+            message: 'Allow notifications for Habitz in your phone settings to get reminders.',
             actions: [
               { label: 'Open settings', onPress: () => Linking.openSettings() },
               { label: 'Not now', tone: 'ghost' },

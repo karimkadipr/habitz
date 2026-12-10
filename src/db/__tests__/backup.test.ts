@@ -50,6 +50,8 @@ describe('parseBackup', () => {
       lastReviewOn: null,
       defaultReminderTime: null,
       appearance: 'system',
+      checkInTime: '20:00',
+      comebackNudges: true,
     });
     expect(r.backup.logs).toEqual([
       { habitId: 'h1', date: '2026-12-07', value: 'done', note: null },
@@ -92,7 +94,7 @@ describe('parseBackup', () => {
 
   it('refuses things that are not Keystone exports', () => {
     expect(fail('not json')).toMatch(/valid JSON/);
-    expect(fail(JSON.stringify({ app: 'other' }))).toMatch(/Keystone export/);
+    expect(fail(JSON.stringify({ app: 'other' }))).toMatch(/Habitz export/);
     expect(fail(doc({ version: 99 }))).toMatch(/newer version/);
     expect(fail(doc({ logs: undefined }))).toMatch(/missing/);
   });

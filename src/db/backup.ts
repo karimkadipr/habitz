@@ -93,10 +93,10 @@ export function parseBackup(json: string): ParseResult {
     return { ok: false, error: "This file isn't valid JSON." };
   }
   if (!isObj(raw) || raw.app !== 'keystone') {
-    return { ok: false, error: "This isn't a Keystone export." };
+    return { ok: false, error: "This isn't a Habitz export." };
   }
   if (typeof raw.version !== 'number' || raw.version > EXPORT_VERSION) {
-    return { ok: false, error: 'This export comes from a newer version of Keystone.' };
+    return { ok: false, error: 'This export comes from a newer version of Habitz.' };
   }
   if (!Array.isArray(raw.habits) || !Array.isArray(raw.logs)) {
     return { ok: false, error: 'The export is missing habits or logs.' };
@@ -133,6 +133,9 @@ export function parseBackup(json: string): ParseResult {
           lastReviewOn: optDate(s.lastReviewOn),
           defaultReminderTime: optTime(s.defaultReminderTime),
           appearance: toAppearance(s.appearance),
+          // Older backups predate these: keep the defaults.
+          checkInTime: 'checkInTime' in s ? optTime(s.checkInTime) : '20:00',
+          comebackNudges: s.comebackNudges !== false,
         }
       : null;
 

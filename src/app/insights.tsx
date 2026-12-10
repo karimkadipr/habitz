@@ -42,7 +42,7 @@ export default function InsightsScreen() {
                 <Card key={h.id}>
                   <View style={styles.titleRow}>
                     <RankBadge rank={h.priority} focus={false} size={24} />
-                    <Text variant="title" numberOfLines={1} style={styles.grow}>
+                    <Text variant="title" numberOfLines={3} style={styles.grow}>
                       {h.name}
                     </Text>
                   </View>

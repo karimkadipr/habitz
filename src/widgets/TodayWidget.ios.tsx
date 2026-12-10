@@ -24,7 +24,7 @@ const TodayWidgetLayout = (props: TodayWidgetProps, env: WidgetEnvironment) => {
   const c = env.colorScheme === 'dark' ? props.colors.dark : props.colors.light;
   const small = env.widgetFamily === 'systemSmall';
   const checked = props.checked ?? [];
-  const shown = props.items.slice(0, small ? 1 : 3);
+  const shown = props.items.filter((item) => !item.done).slice(0, small ? 1 : 3);
   const done = Math.min(props.total, props.done + checked.length);
   const allDone = props.total > 0 && done >= props.total;
 
@@ -32,7 +32,7 @@ const TodayWidgetLayout = (props: TodayWidgetProps, env: WidgetEnvironment) => {
     <VStack
       alignment="leading"
       spacing={small ? 6 : 8}
-      modifiers={[containerBackground(c.bg, 'widget'), widgetURL('keystone://')]}
+      modifiers={[containerBackground(c.bg, 'widget'), widgetURL('habitz://')]}
     >
       <HStack>
         <Text

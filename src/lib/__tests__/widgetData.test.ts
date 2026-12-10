@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import type { Habit, Log } from '@/engine/types';
 
-import { pendingWidgetChecks, widgetProps, widgetTimeline } from '../widgetData';
+import { pendingWidgetChecks, WIDGET_ITEMS, widgetProps, widgetTimeline } from '../widgetData';
 
 const TODAY = '2026-12-08'; // Tuesday
 
@@ -22,8 +22,11 @@ const log = (habitId: string, date = TODAY, value: Log['value'] = 'done'): Log =
   value,
 });
 
+const rows = (p: { items: { id: string; name: string; line: string; done: boolean }[] }) =>
+  p.items.map(({ id, name, line, done }) => ({ id, name, line, done }));
+
 describe('widgetProps', () => {
-  it('lists open habits by priority with their cue, and counts done', () => {
+  it('lists open habits by priority with their cue, then the done ones, and counts done', () => {
     const habits = [
       habit({ id: 'a', name: 'Read', priority: 1, cue: 'coffee' }),
       habit({ id: 'b', name: 'Walk', priority: 2 }),
@@ -31,10 +34,11 @@ describe('widgetProps', () => {
       habit({ id: 'd', name: 'Stretch', priority: 4 }),
     ];
     const p = widgetProps(habits, [log('b')], TODAY, null);
-    expect(p.items).toEqual([
-      { id: 'a', name: 'Read', line: 'After coffee' },
-      { id: 'c', name: 'Phone', line: 'Stay clear today' },
-      { id: 'd', name: 'Stretch', line: '' },
+    expect(rows(p)).toEqual([
+      { id: 'a', name: 'Read', line: 'After coffee', done: false },
+      { id: 'c', name: 'Phone', line: 'Stay clear today', done: false },
+      { id: 'd', name: 'Stretch', line: '', done: false },
+      { id: 'b', name: 'Walk', line: '', done: true },
     ]);
     expect(p).toMatchObject({ done: 1, total: 4, checked: [], date: TODAY });
     expect(p.dateLabel).toBe('Tue, Dec 8');
@@ -53,9 +57,26 @@ describe('widgetProps', () => {
     expect(p.total).toBe(2);
   });
 
-  it('shows at most three habits', () => {
-    const habits = ['a', 'b', 'c', 'd'].map((id, i) => habit({ id, priority: i + 1 }));
-    expect(widgetProps(habits, [], TODAY, null).items).toHaveLength(3);
+  it('leaves out habits answered as missed', () => {
+    const habits = [habit({ id: 'a' }), habit({ id: 'b', priority: 2 })];
+    const p = widgetProps(habits, [log('a', TODAY, 'missed')], TODAY, null);
+    expect(p.items.map((i) => i.id)).toEqual(['b']);
+  });
+
+  it('gives each habit its colors, moss when it has none', () => {
+    const habits = [
+      { ...habit({ id: 'a' }), color: 'sky' as const },
+      habit({ id: 'b', priority: 2 }),
+    ];
+    const [a, b] = widgetProps(habits, [], TODAY, null).items;
+    expect(a.tint.light.fg).toBe('#3A6EA5');
+    expect(b.tint.light.fg).toBe('#2F6F4F');
+  });
+
+  it(`shows at most ${WIDGET_ITEMS} habits`, () => {
+    const ids = Array.from({ length: WIDGET_ITEMS + 2 }, (_, i) => `h${i}`);
+    const habits = ids.map((id, i) => habit({ id, priority: i + 1 }));
+    expect(widgetProps(habits, [], TODAY, null).items).toHaveLength(WIDGET_ITEMS);
   });
 });
 
@@ -64,7 +85,10 @@ describe('widgetTimeline', () => {
     const habits = [habit({ id: 'a' }), habit({ id: 'b', priority: 2 })];
     const t = widgetTimeline(habits, [log('a')], TODAY, 'b');
     expect(t.map((e) => e.date)).toEqual([TODAY, '2026-12-09', '2026-12-10']);
-    expect(t[0].items.map((i) => i.id)).toEqual(['b']);
+    expect(t[0].items.map((i) => [i.id, i.done])).toEqual([
+      ['b', false],
+      ['a', true],
+    ]);
     expect(t[1].items.map((i) => i.id)).toEqual(['a', 'b']);
     expect(t[1].done).toBe(0);
   });

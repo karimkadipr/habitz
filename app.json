@@ -1,30 +1,35 @@
 {
   "expo": {
-    "name": "Keystone",
-    "slug": "keystone",
+    "name": "Habitz",
+    "slug": "habitz",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "keystone",
+    "scheme": "habitz",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.anonymous.keystone",
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "com.habitz.app",
+      "buildNumber": "1"
     },
     "android": {
+      "package": "com.habitz.app",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#F7F5F0",
+        "backgroundColor": "#2F6F4F",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.keystone",
       "permissions": [
         "android.permission.health.READ_STEPS",
         "android.permission.health.READ_EXERCISE",
         "android.permission.health.READ_SLEEP",
         "android.permission.health.READ_MINDFULNESS"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
     "web": {
@@ -41,7 +46,7 @@
           "imageWidth": 76,
           "dark": {
             "backgroundColor": "#141412",
-            "image": "./assets/images/splash-icon.png"
+            "image": "./assets/images/splash-icon-dark.png"
           }
         }
       ],
@@ -56,7 +61,7 @@
       [
         "expo-widgets",
         {
-          "groupIdentifier": "group.com.anonymous.keystone",
+          "groupIdentifier": "group.com.habitz.app",
           "enableAndroid": true,
           "widgets": [
             {
@@ -84,7 +89,7 @@
       [
         "@kingstinct/react-native-healthkit",
         {
-          "NSHealthShareUsageDescription": "Keystone reads steps, mindful minutes, exercise minutes and sleep to check off the habits you link to them. The data stays on this phone.",
+          "NSHealthShareUsageDescription": "Habitz reads steps, mindful minutes, exercise minutes and sleep to check off the habits you link to them. The data stays on this phone.",
           "NSHealthUpdateUsageDescription": false,
           "background": false
         }
@@ -98,7 +103,9 @@
           }
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-background-task",
+      "./plugins/withReleaseSigning"
     ],
     "experiments": {
       "typedRoutes": true,

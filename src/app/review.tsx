@@ -85,7 +85,7 @@ export default function WeeklyReviewScreen() {
                     ]}
                   >
                     <View style={styles.grow}>
-                      <Text variant="title" numberOfLines={1}>
+                      <Text variant="title" numberOfLines={3}>
                         {h.name}
                       </Text>
                       <Text variant="label" color="inkMuted">
@@ -192,7 +192,7 @@ export default function WeeklyReviewScreen() {
                   ]}
                 >
                   <RankBadge rank={h.priority} focus={false} size={24} />
-                  <Text variant="title" numberOfLines={1} style={styles.grow}>
+                  <Text variant="title" numberOfLines={3} style={styles.grow}>
                     {h.name}
                   </Text>
                   <IconButton

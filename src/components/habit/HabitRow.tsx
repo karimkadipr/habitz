@@ -71,7 +71,7 @@ export function HabitRow({
       <HabitIcon icon={habit.icon} color={habit.color} size={44} />
       <View style={styles.body}>
         <View style={styles.titleRow}>
-          <Text variant="title" numberOfLines={1} style={styles.name}>
+          <Text variant="title" numberOfLines={3} style={styles.name}>
             {habit.name}
           </Text>
           {isBreak ? <Chip label="Breaking" /> : null}

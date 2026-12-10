@@ -117,7 +117,7 @@ export default function OnboardingScreen() {
                   ]}
                 >
                   <RankBadge rank={i + 1} size={24} />
-                  <Text variant="title" style={styles.flex} numberOfLines={1}>
+                  <Text variant="title" style={styles.flex} numberOfLines={3}>
                     {name}
                   </Text>
                   <IconButton
@@ -177,7 +177,7 @@ export default function OnboardingScreen() {
                       variant="title"
                       color={i < starting ? 'ink' : 'inkMuted'}
                       style={styles.flex}
-                      numberOfLines={1}
+                      numberOfLines={3}
                     >
                       {name}
                     </Text>

@@ -99,7 +99,7 @@ function QueueRowView({
         {rank > 0 ? <RankBadge rank={rank} focus={focus} size={24} /> : null}
         <HabitIcon icon={habit.icon} color={habit.color} size={40} />
         <View style={styles.body}>
-          <Text variant="title" numberOfLines={1}>
+          <Text variant="title" numberOfLines={3}>
             {habit.name}
           </Text>
           <Text variant="label" color="inkMuted" numberOfLines={1}>

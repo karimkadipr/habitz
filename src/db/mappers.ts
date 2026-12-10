@@ -15,6 +15,8 @@ export interface AppSettings {
   lastReviewOn: string | null;
   defaultReminderTime: string | null;
   appearance: Appearance;
+  checkInTime: string | null;
+  comebackNudges: boolean;
 }
 
 export type Appearance = 'system' | 'light' | 'dark';
@@ -29,6 +31,8 @@ export const defaultSettings: AppSettings = {
   lastReviewOn: null,
   defaultReminderTime: null,
   appearance: 'system',
+  checkInTime: '20:00',
+  comebackNudges: true,
 };
 
 /** Engine Habit + the fields only the UI needs. */
@@ -83,6 +87,8 @@ export function toSettings(row: SettingsRow | undefined): AppSettings {
         lastReviewOn: row.lastReviewOn,
         defaultReminderTime: row.defaultReminderTime,
         appearance: toAppearance(row.appearance),
+        checkInTime: row.checkInTime,
+        comebackNudges: row.comebackNudges,
       }
     : defaultSettings;
 }

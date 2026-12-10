@@ -13,6 +13,7 @@ import { Screen, Text } from '@/components/ui';
 import { db } from '@/db/client';
 import migrations from '@/db/migrations/migrations';
 import { pruneDismissals } from '@/db/repo';
+import { startBackgroundWork } from '@/lib/backgroundTasks';
 import { todayKey } from '@/lib/date';
 import { fonts, type, useColors } from '@/theme';
 import { useTodayRefresher } from '@/store/today';
@@ -44,6 +45,11 @@ export default function RootLayout() {
     if (ready) SplashScreen.hideAsync();
     if (dbReady) pruneDismissals(todayKey());
   }, [ready, dbReady]);
+
+  // Reminder buttons and the periodic refresh need the database.
+  useEffect(() => {
+    if (dbReady) return startBackgroundWork();
+  }, [dbReady]);
 
   if (!ready) return null;
 
