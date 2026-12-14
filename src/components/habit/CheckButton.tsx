@@ -51,7 +51,7 @@ export function CheckButton({
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked: filled }}
-      accessibilityHint={hint ?? 'Long press for a small version or to skip today.'}
+      accessibilityHint={hint ?? 'Long press for a small version, a rest day, or to mark it not done.'}
       hitSlop={8}
       onPress={() => {
         scale.set(withSequence(withSpring(0.85, motion.spring), withSpring(1, motion.spring)));
@@ -86,6 +86,15 @@ export function CheckButton({
         ) : state === 'skipped' ? (
           <Svg width={size * 0.4} height={size * 0.4} viewBox="0 0 24 24">
             <Path d="M6 12h12" stroke={colors.inkFaint} strokeWidth={2.4} strokeLinecap="round" />
+          </Svg>
+        ) : state === 'missed' ? (
+          <Svg width={size * 0.4} height={size * 0.4} viewBox="0 0 24 24">
+            <Path
+              d="M7 7l10 10M17 7L7 17"
+              stroke={colors.inkFaint}
+              strokeWidth={2.4}
+              strokeLinecap="round"
+            />
           </Svg>
         ) : null}
       </Animated.View>

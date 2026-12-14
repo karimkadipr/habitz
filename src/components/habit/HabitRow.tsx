@@ -52,7 +52,9 @@ export function HabitRow({
       ? 'Did a small version'
       : state === 'skipped'
         ? 'Resting today'
-        : cue;
+        : state === 'missed'
+          ? 'Not done today'
+          : cue;
 
   return (
     <Pressable
@@ -132,6 +134,7 @@ function checkLabel(state: CheckState, isBreak: boolean): string {
   if (state === 'open') return isBreak ? 'not checked in yet' : 'not done yet';
   if (isBreak && state === 'done') return 'stayed clear';
   if (isBreak && state === 'missed') return 'slipped';
+  if (state === 'missed') return 'not done today';
   return state;
 }
 

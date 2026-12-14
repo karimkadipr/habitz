@@ -243,3 +243,7 @@ Decisions made while implementing (M1):
      - Still worth one real restore on a phone before relying on it (Auto Backup runs when the phone is idle, charging and on Wi‑Fi).
 
 Out of scope for now: backend, accounts, cloud sync, social/accountability partners (all need a server). Revisit after Plan 2.
+
+## "Not done today" (build habits)
+- Long press → "Not done today" logs `missed` for today (for habits with a time window, e.g. wake up at 9). Row shows an × and "Not done today"; tapping the check still marks it done.
+- Today hides the "bring it back today" prompt and focus card for a habit marked not done today; the engine still counts it as at risk, so tomorrow's "don't miss twice" and unlock gating are unchanged.

@@ -34,10 +34,18 @@ export default function TodayScreen() {
   const scheduled = stackOrder(rows.scheduled);
   const nextIds = new Set(upNext(habits, logs, today).map((h) => h.id));
   const todaysLog = (id: string) => logs.find((l) => l.habitId === id && l.date === today);
-  const focus = habits.find((h) => h.id === evaluation.focusId);
   const byId = (id: string) => habits.find((h) => h.id === id);
+  // Marked not done today (a missed time window): no "bring it back today" until tomorrow.
+  const closedToday = (id: string) => {
+    const log = todaysLog(id);
+    return byId(id)?.kind === 'build' && log?.value === 'missed' && !log.auto;
+  };
+  const focus =
+    evaluation.focusId && !closedToday(evaluation.focusId) ? byId(evaluation.focusId) : undefined;
 
-  const actionable = evaluation.suggestions.filter((s) => s.kind !== 'waitingForStart');
+  const actionable = evaluation.suggestions.filter(
+    (s) => s.kind !== 'waitingForStart' && !(s.kind === 'recover' && closedToday(s.habitId)),
+  );
   const waiting = evaluation.suggestions.find((s) => s.kind === 'waitingForStart');
   const top = actionable[0];
 
@@ -103,6 +111,13 @@ export default function TodayScreen() {
               selected: logged?.value === 'mini',
               onPress: () => write(h, 'mini'),
             },
+            {
+              label: 'Not done today',
+              description: "Missed its window. Tomorrow's a fresh start.",
+              leading: <SheetIcon ios="xmark.circle" android="cancel" />,
+              selected: logged?.value === 'missed' && !logged.auto,
+              onPress: () => write(h, 'missed'),
+            },
             rest,
             history,
           ],
@@ -115,7 +130,7 @@ export default function TodayScreen() {
       <HabitRow
         key={h.id}
         habit={h}
-        focus={evaluation.focusId === h.id}
+        focus={focus?.id === h.id}
         marks={dayMarks(h, logs, today, 7)}
         streak={currentStreak(h, logs, today)}
         state={state}
