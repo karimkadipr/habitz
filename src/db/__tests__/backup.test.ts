@@ -52,6 +52,7 @@ describe('parseBackup', () => {
       appearance: 'system',
       checkInTime: '20:00',
       comebackNudges: true,
+      language: null,
     });
     expect(r.backup.logs).toEqual([
       { habitId: 'h1', date: '2026-12-07', value: 'done', note: null },

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Chip, DotStrip, Text } from '@/components/ui';
 import type { HabitWithMeta } from '@/db/mappers';
 import type { DayMark } from '@/engine/types';
+import { type Messages, useT } from '@/i18n';
 import { radius, space, useColors } from '@/theme';
 
 import { CheckButton, type CheckState } from './CheckButton';
@@ -44,16 +45,17 @@ export function HabitRow({
   note,
 }: Props) {
   const colors = useColors();
+  const t = useT();
   const tint = useHabitTint(habit.color);
   const isBreak = habit.kind === 'break';
   const subtitle = isBreak
-    ? breakSubtitle(state, note)
+    ? breakSubtitle(t, state, note)
     : state === 'mini'
-      ? 'Did a small version'
+      ? t.today.didSmallVersion
       : state === 'skipped'
-        ? 'Resting today'
+        ? t.today.restingToday
         : state === 'missed'
-          ? 'Not done today'
+          ? t.today.notDoneToday
           : cue;
 
   return (
@@ -76,7 +78,7 @@ export function HabitRow({
           <Text variant="title" numberOfLines={3} style={styles.name}>
             {habit.name}
           </Text>
-          {isBreak ? <Chip label="Breaking" /> : null}
+          {isBreak ? <Chip label={t.today.breakingChip} /> : null}
         </View>
         {subtitle ? (
           <Text variant="label" color="inkMuted" numberOfLines={1}>
@@ -89,9 +91,9 @@ export function HabitRow({
             <Text
               variant="label"
               style={{ color: tint.fg }}
-              accessibilityLabel={`${streak} ${isBreak ? 'clear ' : ''}${streak === 1 ? 'day' : 'days'} in a row`}
+              accessibilityLabel={t.today.streakA11y(streak, isBreak)}
             >
-              {streakLabel(streak)}
+              {t.today.streak(streak)}
             </Text>
           ) : null}
         </View>
@@ -99,12 +101,8 @@ export function HabitRow({
       <CheckButton
         state={state}
         accent={tint.fg}
-        label={`${habit.name}: ${checkLabel(state, isBreak)}`}
-        hint={
-          isBreak
-            ? 'Tap if you stayed clear today. Long press if you slipped or to rest today.'
-            : undefined
-        }
+        label={t.today.checkLabel(habit.name, checkLabel(t, state, isBreak))}
+        hint={isBreak ? t.today.checkHintBreak : undefined}
         onPress={onToggle}
         onLongPress={onMore}
       />
@@ -112,30 +110,27 @@ export function HabitRow({
   );
 }
 
-/** "12-day streak": short enough to sit after the dots. */
-export function streakLabel(n: number): string {
-  return `${n}-day streak`;
-}
-
-function breakSubtitle(state: CheckState, note?: string | null): string {
+function breakSubtitle(t: Messages, state: CheckState, note?: string | null): string {
   switch (state) {
     case 'done':
-      return 'Stayed clear today';
+      return t.today.stayedClearToday;
     case 'missed':
-      return note ? `Slipped · ${note}` : 'Slipped today';
+      return note ? t.today.slippedWithNote(note) : t.today.slippedToday;
     case 'skipped':
-      return 'Resting today';
+      return t.today.restingToday;
     default:
-      return 'Stay clear today';
+      return t.today.stayClearToday;
   }
 }
 
-function checkLabel(state: CheckState, isBreak: boolean): string {
-  if (state === 'open') return isBreak ? 'not checked in yet' : 'not done yet';
-  if (isBreak && state === 'done') return 'stayed clear';
-  if (isBreak && state === 'missed') return 'slipped';
-  if (state === 'missed') return 'not done today';
-  return state;
+function checkLabel(t: Messages, state: CheckState, isBreak: boolean): string {
+  if (state === 'open') return isBreak ? t.today.checkOpenBreak : t.today.checkOpen;
+  if (isBreak && state === 'done') return t.today.checkStayedClear;
+  if (isBreak && state === 'missed') return t.today.checkSlipped;
+  if (state === 'missed') return t.today.checkNotDone;
+  if (state === 'mini') return t.today.checkMini;
+  if (state === 'skipped') return t.today.checkSkipped;
+  return t.today.checkDone;
 }
 
 const styles = StyleSheet.create({
@@ -144,8 +139,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md + 2,
     paddingVertical: space.md + 2,
-    paddingLeft: space.md + 2,
-    paddingRight: space.lg,
+    paddingStart: space.md + 2,
+    paddingEnd: space.lg,
     borderRadius: radius.lg,
   },
   body: { flex: 1, gap: space.xs },

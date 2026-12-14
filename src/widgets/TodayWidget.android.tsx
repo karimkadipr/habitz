@@ -33,10 +33,18 @@ const TodayWidgetLayout = (props: TodayWidgetProps, env: WidgetEnvironment) => {
   const isDone = (item: TodayWidgetProps['items'][number]) =>
     item.done || checked.includes(item.id);
   const done = Math.min(props.total, props.done + checked.length);
+  // Props saved by an older version have no labels until the app redraws the widget.
+  const labels = props.labels ?? {
+    nothingPlanned: '',
+    allDone: '',
+    doneOf: [],
+    countOf: [],
+    done: '',
+  };
 
-  let headline = `${done} of ${props.total} done`;
-  if (props.total === 0) headline = 'Nothing planned today';
-  else if (done >= props.total) headline = 'All done for today';
+  let headline = labels.doneOf[done];
+  if (props.total === 0) headline = labels.nothingPlanned;
+  else if (done >= props.total) headline = labels.allDone;
 
   const circle = (fg: string, filled: boolean) => (
     <Box contentAlignment="center" modifiers={[size(30, 30), cornerRadius(15), background(fg)]}>

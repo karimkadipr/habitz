@@ -1,9 +1,8 @@
-import { format } from 'date-fns';
-
 import { todayRows } from '@/components/habit/today';
 import { isScheduled } from '@/engine/rules';
 import { stackOrder } from '@/engine/stacking';
 import type { DateKey, Habit, Log } from '@/engine/types';
+import { formatDate, getT } from '@/i18n';
 import { darkColors, lightColors, type Palette } from '@/theme/colors';
 import {
   DEFAULT_HABIT_COLOR,
@@ -52,10 +51,26 @@ const pick = (p: Palette): WidgetColors => ({
 /** Theme tokens, handed to the widget (it can't import the theme itself). */
 export const WIDGET_COLORS = { light: pick(lightColors), dark: pick(darkColors) };
 
+/**
+ * The widget's words, in the app's language. The widget can't call functions, so counts
+ * come as lists indexed by how many are done (0 to total): ticks on the widget move the index.
+ */
+export interface WidgetLabels {
+  nothingPlanned: string;
+  allDone: string;
+  /** "2 of 3 done", by number done. */
+  doneOf: string[];
+  /** "2 of 3", by number done. */
+  countOf: string[];
+  /** The check button's label. */
+  done: string;
+}
+
 /** Props of the Today widget. Plain JSON: they cross into the widget runtime. */
 export interface TodayWidgetProps {
   date: DateKey;
   dateLabel: string;
+  labels: WidgetLabels;
   items: WidgetItem[];
   done: number;
   total: number;
@@ -65,8 +80,21 @@ export interface TodayWidgetProps {
 }
 
 function line(h: Habit): string {
-  if (h.kind === 'break') return 'Stay clear today';
-  return h.cue?.trim() ? `After ${h.cue.trim()}` : '';
+  const t = getT().widget;
+  if (h.kind === 'break') return t.stayClear;
+  return h.cue?.trim() ? t.afterCue(h.cue.trim()) : '';
+}
+
+function widgetLabels(total: number): WidgetLabels {
+  const t = getT().widget;
+  const counts = Array.from({ length: total + 1 }, (_, done) => done);
+  return {
+    nothingPlanned: t.nothingPlanned,
+    allDone: t.allDone,
+    doneOf: counts.map((done) => t.doneOf(done, total)),
+    countOf: counts.map((done) => t.countOf(done, total)),
+    done: t.done,
+  };
 }
 
 type WidgetHabit = Habit & { color?: HabitColor };
@@ -84,7 +112,8 @@ export function widgetProps(
   const rows = todayRows(habits, logs, date);
   return {
     date,
-    dateLabel: format(fromDateKey(date), 'EEE, MMM d'),
+    dateLabel: formatDate(fromDateKey(date), getT().widget.dateFormat),
+    labels: widgetLabels(rows.total),
     items: todaysItems(rows.scheduled, logs, date, focusId).slice(0, WIDGET_ITEMS),
     done: rows.done,
     total: rows.total,

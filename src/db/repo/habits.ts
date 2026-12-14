@@ -33,6 +33,7 @@ export interface HabitInput {
   cue?: string | null;
   reward?: string | null;
   environment?: EnvironmentStep[];
+  smallVersion?: string | null;
   bundle?: string | null;
   need?: string | null;
   costAmount?: number | null;
@@ -58,6 +59,7 @@ function extraFields(input: HabitInput) {
     environment: (input.environment ?? [])
       .map((e) => ({ text: e.text.trim(), done: e.done }))
       .filter((e) => e.text),
+    smallVersion: clean(input.smallVersion),
     bundle: clean(input.bundle),
     need: clean(input.need),
     costAmount: input.costAmount && input.costAmount > 0 ? input.costAmount : null,

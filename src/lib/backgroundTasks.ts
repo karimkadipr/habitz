@@ -13,10 +13,13 @@ import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 
 import { db } from '@/db/client';
+import { toLanguage } from '@/db/mappers';
 import migrations from '@/db/migrations/migrations';
 import { readHabitNow, readLogsNow, setLog } from '@/db/repo';
+import { settings } from '@/db/schema';
 import { upNext } from '@/engine/stacking';
 import type { LogValue } from '@/engine/types';
+import { resolveLocale, setCurrentLocale } from '@/i18n';
 import { REMINDER_ACTIONS, refreshReminders, scheduleStackNudges } from '@/lib/notifications';
 import { pendingWidgetChecks } from '@/lib/widgetData';
 import { reconcileWidgetChecks, redrawWidget } from '@/lib/widgetSync';
@@ -66,7 +69,7 @@ async function handleReminderResponse(response: Notifications.NotificationRespon
   const value = ACTION_VALUES[response.actionIdentifier];
   const { habitId, date } = reminderData(response);
   if (!value || typeof habitId !== 'string' || typeof date !== 'string') return;
-  await ensureDatabase();
+  await prepareClosedAppWork();
   logFromButton(habitId, date, value);
   await Notifications.dismissNotificationAsync(response.notification.request.identifier);
   await refreshReminders();
@@ -87,7 +90,7 @@ function reminderData(response: Notifications.NotificationResponse): Record<stri
 
 /** Habits ticked on the widget: log them, then redraw the widget and the reminders. */
 async function logWidgetTicks(ticks: WidgetTapData) {
-  await ensureDatabase();
+  await prepareClosedAppWork();
   const { habits, logs, today } = readSnapshotNow();
   for (const { habitId, date } of pendingWidgetChecks([ticks], habits, logs, today)) {
     logFromButton(habitId, date, 'done');
@@ -129,7 +132,8 @@ function registerTasks() {
     registerRefresh(),
     Platform.OS === 'android' ? registerWidgetTapTask(WIDGET_TAP_TASK) : null,
   ];
-  for (const task of tasks) task?.catch((e) => console.warn('Could not register a background task', e));
+  for (const task of tasks)
+    task?.catch((e) => console.warn('Could not register a background task', e));
 }
 
 async function registerRefresh() {
@@ -140,11 +144,17 @@ async function registerRefresh() {
 }
 
 async function refreshWhileClosed() {
-  await ensureDatabase();
+  await prepareClosedAppWork();
   const { habits, logs } = readSnapshotNow();
   await reconcileWidgetChecks(habits, logs);
   redrawWidget(readSnapshotNow());
   await refreshReminders();
+}
+
+/** Open the database and speak the user's language: no screen has set it up for us. */
+async function prepareClosedAppWork() {
+  await ensureDatabase();
+  applySavedLanguage();
 }
 
 let migrated: Promise<void> | null = null;
@@ -153,4 +163,10 @@ let migrated: Promise<void> | null = null;
 function ensureDatabase(): Promise<void> {
   migrated ??= migrate(db, migrations);
   return migrated;
+}
+
+/** The language chosen in Settings, else the phone's, for the text this task writes. */
+function applySavedLanguage() {
+  const row = db.select({ language: settings.language }).from(settings).get();
+  setCurrentLocale(resolveLocale(toLanguage(row?.language)));
 }

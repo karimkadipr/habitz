@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { I18nManager, Pressable, StyleSheet } from 'react-native';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -17,6 +17,8 @@ type Props = {
 const W = 50;
 const H = 30;
 const KNOB = 24;
+/** Transforms don't flip with the layout: right to left, the knob slides the other way. */
+const TRAVEL = (W - KNOB - (H - KNOB)) * (I18nManager.isRTL ? -1 : 1);
 
 /** An on/off switch in the app's colors (the phone's own looks different everywhere). */
 export function Switch({ value, onChange, accessibilityLabel }: Props) {
@@ -27,7 +29,7 @@ export function Switch({ value, onChange, accessibilityLabel }: Props) {
     backgroundColor: interpolateColor(on.get(), [0, 1], [colors.border, colors.primary]),
   }));
   const knob = useAnimatedStyle(() => ({
-    transform: [{ translateX: on.get() * (W - KNOB - (H - KNOB)) }],
+    transform: [{ translateX: on.get() * TRAVEL }],
   }));
 
   return (

@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { create } from 'zustand';
 
+import { getT } from '@/i18n';
+
 /**
  * In-app sheets and toasts. Keystone never shows the phone's own alert dialogs:
  * everything goes through here and is drawn by <OverlayHost /> in our own style.
@@ -98,7 +100,7 @@ export function confirm({
   title,
   message,
   confirmLabel,
-  cancelLabel = 'Cancel',
+  cancelLabel,
   destructive,
   onConfirm,
 }: ConfirmOptions) {
@@ -107,7 +109,7 @@ export function confirm({
     message,
     actions: [
       { label: confirmLabel, tone: destructive ? 'danger' : 'primary', onPress: onConfirm },
-      { label: cancelLabel, tone: 'ghost' },
+      { label: cancelLabel ?? getT().sheets.cancel, tone: 'ghost' },
     ],
   });
 }

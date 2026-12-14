@@ -14,6 +14,7 @@ const row = (over: Partial<HabitRow> = {}): HabitRow => ({
   cue: null,
   reward: null,
   environment: [],
+  smallVersion: null,
   bundle: null,
   need: null,
   costAmount: null,
@@ -54,6 +55,7 @@ describe('toSettings', () => {
       appearance: 'system',
       checkInTime: '20:00',
       comebackNudges: true,
+      language: null,
     });
   });
 
@@ -67,7 +69,12 @@ describe('toSettings', () => {
       appearance: 'sepia',
       checkInTime: null,
       comebackNudges: false,
+      language: 'xx',
     };
-    expect(toSettings(row)).toMatchObject({ appearance: 'system', defaultReminderTime: '07:30' });
+    expect(toSettings(row)).toMatchObject({
+      appearance: 'system',
+      defaultReminderTime: '07:30',
+      language: null,
+    });
   });
 });

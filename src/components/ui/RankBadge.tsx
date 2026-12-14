@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { useT } from '@/i18n';
 import { useColors } from '@/theme';
 
 import { Text } from './Text';
@@ -12,10 +13,11 @@ type Props = {
 };
 
 export function RankBadge({ rank, focus = false, size = 28 }: Props) {
+  const t = useT();
   const colors = useColors();
   return (
     <View
-      accessibilityLabel={`Priority ${rank}`}
+      accessibilityLabel={t.ui.priority(rank)}
       style={[
         styles.base,
         {

@@ -1,5 +1,5 @@
 import { Children, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { I18nManager, Pressable, StyleSheet, View } from 'react-native';
 
 import { type ColorToken, radius, space, useColors } from '@/theme';
 
@@ -85,11 +85,13 @@ export function ListRow({
             </Text>
           ) : null}
           {onPress && !danger ? (
-            <SymbolIcon
-              name={{ ios: 'chevron.right', android: 'chevron_right' }}
-              size={18}
-              color={colors.inkFaint}
-            />
+            <View style={styles.chevron}>
+              <SymbolIcon
+                name={{ ios: 'chevron.right', android: 'chevron_right' }}
+                size={18}
+                color={colors.inkFaint}
+              />
+            </View>
           ) : null}
         </>
       )}
@@ -115,7 +117,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: space.lg },
+  divider: { height: StyleSheet.hairlineWidth, marginStart: space.lg },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -133,4 +135,6 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, gap: space.xxs },
   value: { maxWidth: '45%' },
+  /** Points forward: right in English and French, left in Arabic. */
+  chevron: { transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }] },
 });

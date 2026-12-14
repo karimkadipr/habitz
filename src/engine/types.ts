@@ -28,6 +28,8 @@ export interface Habit {
   reward?: string | null;
   /** Make it easy (build) or make it hard (break): one-off setup steps. */
   environment?: EnvironmentStep[];
+  /** The 2-minute version, e.g. 'Read one page'. Optional. */
+  smallVersion?: string | null;
   /** Temptation bundling: 'Only listen to my podcast while I walk'. */
   bundle?: string | null;
   /** Break mode: what need the habit is filling. */

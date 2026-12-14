@@ -7,6 +7,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
+import { useT } from '@/i18n';
 import { motion, useColors } from '@/theme';
 
 export type CheckState = 'open' | 'done' | 'mini' | 'skipped' | 'missed';
@@ -33,6 +34,7 @@ export function CheckButton({
   accent,
 }: Props) {
   const colors = useColors();
+  const t = useT();
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
@@ -51,7 +53,7 @@ export function CheckButton({
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked: filled }}
-      accessibilityHint={hint ?? 'Long press for a small version, a rest day, or to mark it not done.'}
+      accessibilityHint={hint ?? t.today.checkHint}
       hitSlop={8}
       onPress={() => {
         scale.set(withSequence(withSpring(0.85, motion.spring), withSpring(1, motion.spring)));

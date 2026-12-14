@@ -17,22 +17,24 @@ import {
 } from '@/components/ui';
 import type { Appearance } from '@/db/mappers';
 import { applyReminderToUnset, deleteAllData, importAll, updateSettings } from '@/db/repo';
+import { getT, type Locale, LOCALE_NAMES, LOCALES, useLocale, useT } from '@/i18n';
 import { pickBackup, shareBackup } from '@/lib/backupFile';
+import { changeLanguage } from '@/lib/language';
 import { cancelAllReminders, ensureNotificationPermission } from '@/lib/notifications';
 import { formatTime, parseTime, REMINDER_PRESETS } from '@/lib/reminderPlan';
-import { confirm, toast } from '@/store/overlay';
+import { confirm, showSheet, toast } from '@/store/overlay';
 import { useKeystone } from '@/store/useKeystone';
 import { space } from '@/theme';
 
 const SLOT_OPTIONS = [1, 2, 3, 4, 5];
 const CHECK_IN_TIMES = ['19:00', '20:00', '21:00', '22:00'];
-const APPEARANCES: { value: Appearance; label: string }[] = [
-  { value: 'system', label: 'Automatic' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-];
+const APPEARANCES: Appearance[] = ['system', 'light', 'dark'];
+/** Each language in its own name, so anyone can find theirs. */
+const LANGUAGES = LOCALES.map((value) => ({ value, label: LOCALE_NAMES[value] }));
 
 export default function SettingsScreen() {
+  const t = useT();
+  const locale = useLocale();
   const { maxActive, habits, defaultReminderTime, appearance, checkInTime, comebackNudges } =
     useKeystone();
   const activeCount = habits.filter((h) => h.state === 'active').length;
@@ -66,40 +68,49 @@ export default function SettingsScreen() {
   const applyToUnset = () => {
     if (!defaultReminderTime) return;
     const n = applyReminderToUnset(defaultReminderTime);
-    toast(
-      `${n} ${n === 1 ? 'habit' : 'habits'} will now remind you at ${defaultReminderTime}.`,
-      'success',
-    );
+    toast(t.settings.reminders.applied(n, defaultReminderTime), 'success');
+  };
+
+  const setLanguage = (next: Locale) => {
+    if (next === locale) return;
+    if (changeLanguage(next) === 'reopen') showReopenSheet();
+  };
+
+  const showReopenSheet = () => {
+    const strings = getT().settings.language;
+    showSheet({
+      title: strings.reopenTitle,
+      message: strings.reopenMessage,
+      actions: [{ label: strings.ok, tone: 'primary' }],
+    });
   };
 
   const exportData = () =>
-    shareBackup().catch(() =>
-      toast('Could not export. Something went wrong while preparing the file.'),
-    );
+    shareBackup().catch(() => toast(t.settings.data.exportFailed));
 
   const importData = async () => {
     const picked = await pickBackup().catch(() => ({
       status: 'invalid' as const,
-      error: 'Could not read that file.',
+      error: t.settings.data.unreadable,
     }));
     if (picked.status === 'canceled') return;
     if (picked.status === 'invalid') {
-      toast(`Could not import. ${picked.error}`);
+      toast(t.settings.data.importFailed(picked.error));
       return;
     }
     const { backup, fileName } = picked;
     const days = backup.logs.filter((l) => l.value === 'done' || l.value === 'mini').length;
     confirm({
-      title: 'Replace everything on this phone?',
-      message: `${fileName}: ${backup.habits.length} habits, ${days} days shown up. What's on this phone now will be replaced.`,
-      confirmLabel: 'Replace',
+      title: t.settings.data.replaceTitle,
+      message: t.settings.data.replaceMessage(fileName, backup.habits.length, days),
+      confirmLabel: t.settings.data.replace,
       destructive: true,
       onConfirm: () => {
         try {
           importAll(backup);
-          toast('Backup restored. Your habits and history are back.', 'success');
+          toast(t.settings.data.restored, 'success');
         } catch {
-          toast('Could not import. Nothing was changed.');
+          toast(t.settings.data.importNothingChanged);
         }
       },
     });
@@ -107,10 +118,9 @@ export default function SettingsScreen() {
 
   const confirmDeleteAll = () =>
     confirm({
-      title: 'Delete all data?',
-      message:
-        'Every habit and every day you logged will be removed from this phone. Export first if you want a copy.',
-      confirmLabel: 'Delete everything',
+      title: t.settings.data.deleteTitle,
+      message: t.settings.data.deleteMessage,
+      confirmLabel: t.settings.data.deleteConfirm,
       destructive: true,
       onConfirm: () => {
         deleteAllData();
@@ -120,61 +130,55 @@ export default function SettingsScreen() {
     });
 
   return (
-    <Screen title="Settings">
-      <Section
-        title="Habits at a time"
-        hint="How many habits you work on at once. Fewer is easier to keep up."
-      >
+    <Screen title={t.settings.title}>
+      <Section title={t.settings.slots.title} hint={t.settings.slots.hint}>
         <Segmented
-          accessibilityLabel="Habits at a time"
+          accessibilityLabel={t.settings.slots.title}
           options={SLOT_OPTIONS.map((n) => ({ value: n, label: String(n) }))}
           value={maxActive}
           onChange={(n) => updateSettings({ maxActive: n })}
         />
         {activeCount > maxActive ? (
           <Text variant="label" color="inkMuted">
-            You have {activeCount} active. Nothing changes until you move some to the queue.
+            {t.settings.slots.overLimit(activeCount)}
           </Text>
         ) : null}
       </Section>
 
-      <Section title="Look back">
+      <Section title={t.settings.lookBack.title}>
         <ListGroup>
           <ListRow
             icon={{ ios: 'chart.bar.fill', android: 'bar_chart' }}
             iconTone="primary"
-            title="Insights"
-            subtitle="Consistency by priority, last 8 weeks"
+            title={t.settings.lookBack.insights}
+            subtitle={t.settings.lookBack.insightsSubtitle}
             onPress={() => router.push('/insights')}
           />
           <ListRow
             icon={{ ios: 'calendar', android: 'calendar_month' }}
             iconTone="primary"
-            title="Weekly review"
-            subtitle="Look back, then plan the next week"
+            title={t.settings.lookBack.review}
+            subtitle={t.settings.lookBack.reviewSubtitle}
             onPress={() => router.push('/review')}
           />
         </ListGroup>
       </Section>
 
-      <Section
-        title="Reminders"
-        hint="New habits start with this time. Each habit can still have its own, and reminders only come on the days it's scheduled."
-      >
+      <Section title={t.settings.reminders.title} hint={t.settings.reminders.hint}>
         <View style={styles.wrap}>
           <Chip
-            label="None"
+            label={t.settings.reminders.none}
             tone="primary"
             selected={!defaultReminderTime}
             onPress={() => setDefaultReminder(null)}
           />
-          {REMINDER_PRESETS.map((t) => (
+          {REMINDER_PRESETS.map((time) => (
             <Chip
-              key={t}
-              label={t}
+              key={time}
+              label={time}
               tone="primary"
-              selected={defaultReminderTime === t}
-              onPress={() => setDefaultReminder(t)}
+              selected={defaultReminderTime === time}
+              onPress={() => setDefaultReminder(time)}
             />
           ))}
           {defaultReminderTime && !REMINDER_PRESETS.includes(defaultReminderTime) ? (
@@ -182,7 +186,7 @@ export default function SettingsScreen() {
           ) : null}
         </View>
         <TextField
-          label="Or another time (24h)"
+          label={t.settings.reminders.otherTime}
           placeholder="08:15"
           value={customTime}
           onChangeText={setCustomTime}
@@ -190,11 +194,11 @@ export default function SettingsScreen() {
           onBlur={saveCustomTime}
           returnKeyType="done"
           keyboardType="numbers-and-punctuation"
-          hint={customInvalid ? 'Use hours:minutes, like 08:15.' : undefined}
+          hint={customInvalid ? t.settings.reminders.otherTimeInvalid : undefined}
         />
         {defaultReminderTime && unsetCount > 0 ? (
           <Button
-            label={`Use ${defaultReminderTime} for ${unsetCount} ${unsetCount === 1 ? 'habit' : 'habits'} without one`}
+            label={t.settings.reminders.applyToUnset(defaultReminderTime, unsetCount)}
             variant="secondary"
             block
             onPress={applyToUnset}
@@ -202,66 +206,72 @@ export default function SettingsScreen() {
         ) : null}
       </Section>
 
-      <Section
-        title="Evening check-in"
-        hint="One note in the evening naming the habits still open that day. Nothing comes if they're all done."
-      >
+      <Section title={t.settings.checkIn.title} hint={t.settings.checkIn.hint}>
         <View style={styles.wrap}>
           <Chip
-            label="Off"
+            label={t.settings.checkIn.off}
             tone="primary"
             selected={!checkInTime}
             onPress={() => setCheckIn(null)}
           />
-          {CHECK_IN_TIMES.map((t) => (
+          {CHECK_IN_TIMES.map((time) => (
             <Chip
-              key={t}
-              label={t}
+              key={time}
+              label={time}
               tone="primary"
-              selected={checkInTime === t}
-              onPress={() => setCheckIn(t)}
+              selected={checkInTime === time}
+              onPress={() => setCheckIn(time)}
             />
           ))}
         </View>
         <ListGroup>
           <ListRow
-            title="Nudge me when I'm away"
-            subtitle="A gentle note after 3, 8 and 15 days without opening Habitz."
+            title={t.settings.checkIn.nudges}
+            subtitle={t.settings.checkIn.nudgesSubtitle}
             trailing={
               <Switch
                 value={comebackNudges}
                 onChange={setComebacks}
-                accessibilityLabel="Nudge me when I'm away"
+                accessibilityLabel={t.settings.checkIn.nudges}
               />
             }
           />
         </ListGroup>
       </Section>
 
-      <Section title="Appearance">
+      <Section title={t.settings.appearance.title}>
         <Segmented
-          accessibilityLabel="Appearance"
-          options={APPEARANCES}
+          accessibilityLabel={t.settings.appearance.title}
+          options={APPEARANCES.map((value) => ({ value, label: t.settings.appearance[value] }))}
           value={appearance}
           onChange={(a) => updateSettings({ appearance: a })}
         />
       </Section>
 
-      <Section title="Your data" hint="Everything stays on this phone. No account, no servers.">
+      <Section title={t.settings.language.title}>
+        <Segmented
+          accessibilityLabel={t.settings.language.title}
+          options={LANGUAGES}
+          value={locale}
+          onChange={setLanguage}
+        />
+      </Section>
+
+      <Section title={t.settings.data.title} hint={t.settings.data.hint}>
         <ListGroup>
           <ListRow
             icon={{ ios: 'square.and.arrow.up', android: 'ios_share' }}
-            title="Export a backup"
+            title={t.settings.data.export}
             onPress={exportData}
           />
           <ListRow
             icon={{ ios: 'square.and.arrow.down', android: 'download' }}
-            title="Import a backup"
+            title={t.settings.data.import}
             onPress={importData}
           />
           <ListRow
             icon={{ ios: 'lock.fill', android: 'lock' }}
-            title="Privacy"
+            title={t.settings.data.privacy}
             onPress={() => router.push('/privacy')}
           />
         </ListGroup>
@@ -269,7 +279,7 @@ export default function SettingsScreen() {
           <ListRow
             icon={{ ios: 'trash', android: 'delete' }}
             tone="danger"
-            title="Delete all data"
+            title={t.settings.data.deleteAll}
             onPress={confirmDeleteAll}
           />
         </ListGroup>
@@ -284,7 +294,7 @@ export default function SettingsScreen() {
           />
         ) : null}
         <Text variant="caption" color="inkFaint">
-          Habitz {Constants.expoConfig?.version ?? ''}
+          {t.settings.version(Constants.expoConfig?.version ?? '')}
         </Text>
       </View>
     </Screen>

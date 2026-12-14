@@ -1,4 +1,4 @@
-import { format, nextMonday } from 'date-fns';
+import { nextMonday } from 'date-fns';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -24,10 +24,11 @@ import {
   TextField,
 } from '@/components/ui';
 import type { HabitWithMeta } from '@/db/mappers';
-import { HEALTH_METRIC_KEYS, HEALTH_METRICS, healthGoalLabel, validGoal } from '@/engine/health';
+import { HEALTH_METRIC_KEYS, HEALTH_METRICS, validGoal } from '@/engine/health';
 import type { EnvironmentStep, HabitKind, HealthMetric } from '@/engine/types';
 import { createHabit, deleteHabit, updateHabit } from '@/db/repo';
 import { anchorOptions } from '@/engine/stacking';
+import { formatDate, type Messages, useT } from '@/i18n';
 import { addDaysKey, fromDateKey, toDateKey } from '@/lib/date';
 import { healthSource } from '@/lib/health';
 import { DEFAULT_HABIT_ICON, type HabitIcon as HabitIconKey } from '@/lib/habitIcons';
@@ -78,6 +79,7 @@ function EditorForm({
   defaultReminder: string | null;
 }) {
   const colors = useColors();
+  const t = useT().editor;
   const [name, setName] = useState(habit?.name ?? '');
   const [why, setWhy] = useState(habit?.why ?? '');
   const [autoDone, setAutoDone] = useState(habit?.autoDone ?? false);
@@ -94,6 +96,7 @@ function EditorForm({
   const [kind, setKind] = useState<HabitKind>(habit?.kind ?? 'build');
   const [environment, setEnvironment] = useState<EnvironmentStep[]>(habit?.environment ?? []);
   const [bundle, setBundle] = useState(habit?.bundle ?? '');
+  const [smallVersion, setSmallVersion] = useState(habit?.smallVersion ?? '');
   const [need, setNeed] = useState(habit?.need ?? '');
   const [cost, setCost] = useState(habit?.costAmount ? String(habit.costAmount) : '');
   const [costUnit, setCostUnit] = useState(habit?.costUnit ?? '');
@@ -156,12 +159,15 @@ function EditorForm({
   ).filter((v) => (typeof v === 'string' ? v.trim() !== '' : !!v)).length;
 
   const startOptions: { label: string; value: string | null }[] = [
-    { label: 'When a slot frees up', value: null },
-    { label: `Next Monday`, value: toDateKey(nextMonday(fromDateKey(today))) },
-    { label: 'In 2 weeks', value: addDaysKey(today, 14) },
+    { label: t.startWhenFree, value: null },
+    { label: t.startNextMonday, value: toDateKey(nextMonday(fromDateKey(today))) },
+    { label: t.startInTwoWeeks, value: addDaysKey(today, 14) },
   ];
   if (plannedStart && !startOptions.some((o) => o.value === plannedStart)) {
-    startOptions.push({ label: format(fromDateKey(plannedStart), 'MMM d'), value: plannedStart });
+    startOptions.push({
+      label: formatDate(fromDateKey(plannedStart), t.plannedDatePattern),
+      value: plannedStart,
+    });
   }
 
   const save = () => {
@@ -179,6 +185,7 @@ function EditorForm({
       cue: isBreak ? null : cue,
       reward: isBreak ? null : reward,
       bundle: isBreak ? null : bundle,
+      smallVersion: isBreak ? null : smallVersion,
       need: isBreak ? need : null,
       costAmount: isBreak ? costAmount : null,
       costUnit: isBreak ? costUnit : null,
@@ -192,15 +199,16 @@ function EditorForm({
     else createHabit(input, { state: startNow ? 'active' : 'queued', today });
     router.back();
     const linked = !isBreak && healthMetric && healthMetric !== habit?.healthMetric;
-    if (linked && healthSource.name) {
+    const source = healthSource.name;
+    if (linked && source) {
       healthSource.requestAccess([healthMetric]).then((ok) => {
         if (!ok) {
           showSheet({
-            title: `${healthSource.name} is off`,
-            message: `Allow Habitz to read ${HEALTH_METRICS[healthMetric].label.toLowerCase()} in ${healthSource.name} so this habit can check itself off.`,
+            title: t.healthOffTitle(source),
+            message: t.healthOffMessage(t.healthMetric[healthMetric].toLowerCase(), source),
             actions: [
-              { label: 'Open settings', onPress: () => Linking.openSettings() },
-              { label: 'Not now', tone: 'ghost' },
+              { label: t.openSettings, onPress: () => Linking.openSettings() },
+              { label: t.notNow, tone: 'ghost' },
             ],
           });
         }
@@ -211,11 +219,11 @@ function EditorForm({
       ensureNotificationPermission().then((granted) => {
         if (!granted) {
           showSheet({
-            title: 'Reminders are off',
-            message: 'Allow notifications for Habitz in your phone settings to get reminders.',
+            title: t.remindersOffTitle,
+            message: t.remindersOffMessage,
             actions: [
-              { label: 'Open settings', onPress: () => Linking.openSettings() },
-              { label: 'Not now', tone: 'ghost' },
+              { label: t.openSettings, onPress: () => Linking.openSettings() },
+              { label: t.notNow, tone: 'ghost' },
             ],
           });
         }
@@ -226,9 +234,9 @@ function EditorForm({
   const confirmDelete = () => {
     if (!habit) return;
     confirm({
-      title: `Delete "${habit.name}"?`,
-      message: 'Its whole history will be removed from this phone.',
-      confirmLabel: 'Delete habit',
+      title: t.deleteTitle(habit.name),
+      message: t.deleteMessage,
+      confirmLabel: t.deleteHabit,
       destructive: true,
       onConfirm: () => {
         deleteHabit(habit.id);
@@ -239,7 +247,7 @@ function EditorForm({
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
-      <Stack.Screen options={{ title: isNew ? 'New habit' : 'Edit habit' }} />
+      <Stack.Screen options={{ title: isNew ? t.titleNew : t.titleEdit }} />
       <ScrollView
         style={styles.screen}
         contentContainerStyle={styles.content}
@@ -248,10 +256,10 @@ function EditorForm({
       >
         {isNew ? (
           <Segmented
-            accessibilityLabel="Kind of habit"
+            accessibilityLabel={t.kindA11y}
             options={[
-              { value: 'build', label: 'Build a habit' },
-              { value: 'break', label: 'Break a habit' },
+              { value: 'build', label: t.kindBuild },
+              { value: 'break', label: t.kindBreak },
             ]}
             value={kind}
             onChange={setKind}
@@ -262,7 +270,7 @@ function EditorForm({
           <Pressable
             onPress={openLook}
             accessibilityRole="button"
-            accessibilityLabel="Change icon and color"
+            accessibilityLabel={t.changeLook}
             hitSlop={4}
             style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
           >
@@ -282,8 +290,8 @@ function EditorForm({
           </Pressable>
           <View style={styles.grow}>
             <TextField
-              label={isBreak ? 'Habit to break' : 'Habit'}
-              placeholder={isBreak ? 'Scrolling in bed' : 'Read'}
+              label={isBreak ? t.nameBreak : t.nameBuild}
+              placeholder={isBreak ? t.namePlaceholderBreak : t.namePlaceholderBuild}
               value={name}
               onChangeText={setName}
               autoFocus={isNew}
@@ -292,17 +300,24 @@ function EditorForm({
           </View>
         </View>
 
-        <Section title="Days">
+        {isBreak ? null : (
+          <TextField
+            label={t.smallLabel}
+            hint={t.smallHint}
+            placeholder={t.smallPlaceholder}
+            value={smallVersion}
+            onChangeText={setSmallVersion}
+            returnKeyType="done"
+          />
+        )}
+
+        <Section title={t.days}>
           <DayPicker value={days} onChange={setDays} />
         </Section>
 
         <Section
-          title="Reminder"
-          hint={
-            anchor
-              ? `You'll also get a nudge ${STACK_NUDGE_MINUTES} minutes after you check off ${anchor.name}.`
-              : undefined
-          }
+          title={t.reminder}
+          hint={anchor ? t.stackNudge(STACK_NUDGE_MINUTES, anchor.name) : undefined}
         >
           <ScrollView
             horizontal
@@ -311,7 +326,7 @@ function EditorForm({
             contentContainerStyle={styles.chipScroll}
           >
             <Chip
-              label="Off"
+              label={t.off}
               tone="primary"
               selected={!customTime && reminder.trim() === ''}
               onPress={() => {
@@ -319,20 +334,20 @@ function EditorForm({
                 setReminder('');
               }}
             />
-            {REMINDER_PRESETS.map((t) => (
+            {REMINDER_PRESETS.map((time) => (
               <Chip
-                key={t}
-                label={t}
+                key={time}
+                label={time}
                 tone="primary"
-                selected={!customTime && reminder === t}
+                selected={!customTime && reminder === time}
                 onPress={() => {
                   setCustomTime(false);
-                  setReminder(t);
+                  setReminder(time);
                 }}
               />
             ))}
             <Chip
-              label="Other"
+              label={t.other}
               tone="primary"
               selected={customTime}
               onPress={() => setCustomTime(true)}
@@ -340,24 +355,24 @@ function EditorForm({
           </ScrollView>
           {customTime ? (
             <TextField
-              accessibilityLabel="Reminder time, 24 hour"
+              accessibilityLabel={t.reminderTimeA11y}
               placeholder="08:15"
               value={reminder}
               onChangeText={setReminder}
               keyboardType="numbers-and-punctuation"
               autoFocus
-              hint={reminderInvalid ? 'Use hours:minutes, like 08:15.' : '24-hour time.'}
+              hint={reminderInvalid ? t.reminderInvalid : t.reminderHint}
             />
           ) : null}
         </Section>
 
         {isNew && slotFree ? (
-          <Section title="Start">
+          <Section title={t.start}>
             <Segmented
-              accessibilityLabel="When to start"
+              accessibilityLabel={t.startA11y}
               options={[
-                { value: 'now', label: 'Today' },
-                { value: 'queue', label: 'Later, in the queue' },
+                { value: 'now', label: t.startToday },
+                { value: 'queue', label: t.startLater },
               ]}
               value={startNow ? 'now' : 'queue'}
               onChange={(v) => setStartNow(v === 'now')}
@@ -378,13 +393,13 @@ function EditorForm({
           ]}
         >
           <View style={styles.grow}>
-            <Text variant="title">More options</Text>
+            <Text variant="title">{t.moreOptions}</Text>
             <Text variant="label" color="inkMuted">
               {detailCount > 0
-                ? `${detailCount} added`
+                ? t.detailsAdded(detailCount)
                 : isBreak
-                  ? 'Why it matters, what drives it, friction'
-                  : 'Why it matters, cue and reward, setup'}
+                  ? t.moreSummaryBreak
+                  : t.moreSummaryBuild}
             </Text>
           </View>
           <SymbolIcon
@@ -401,7 +416,7 @@ function EditorForm({
         {more ? (
           <>
             {showStart ? (
-              <Section title="Planned start">
+              <Section title={t.plannedStart}>
                 <View style={styles.chips}>
                   {startOptions.map((o) => (
                     <Chip
@@ -416,12 +431,10 @@ function EditorForm({
               </Section>
             ) : null}
 
-            <Section title="Why it matters">
+            <Section title={t.why}>
               <TextField
-                accessibilityLabel="Why it matters"
-                placeholder={
-                  isBreak ? 'I want to sleep well again.' : 'I want to be someone who reads.'
-                }
+                accessibilityLabel={t.why}
+                placeholder={isBreak ? t.whyPlaceholderBreak : t.whyPlaceholderBuild}
                 value={why}
                 onChangeText={setWhy}
                 serif
@@ -431,46 +444,40 @@ function EditorForm({
 
             {isBreak ? (
               <>
-                <Section
-                  title="The need behind it"
-                  hint="Meet the need another way and the habit loses its pull."
-                >
+                <Section title={t.need} hint={t.needHint}>
                   <TextField
-                    placeholder="Winding down after a long day"
-                    accessibilityLabel="What need is this filling?"
+                    placeholder={t.needPlaceholder}
+                    accessibilityLabel={t.needA11y}
                     value={need}
                     onChangeText={setNeed}
                     multiline
                   />
                 </Section>
 
-                <Section
-                  title="Make it harder"
-                  hint="Small changes that put more steps between you and the habit."
-                >
+                <Section title={t.harder} hint={t.harderHint}>
                   <StepListEditor
                     steps={environment}
                     onChange={setEnvironment}
-                    placeholder="Charge the phone in the kitchen"
+                    placeholder={t.harderPlaceholder}
                   />
                 </Section>
 
-                <Section title="What one slip costs" hint="Shown as what you kept.">
+                <Section title={t.cost} hint={t.costHint}>
                   <View style={styles.row}>
                     <View style={styles.grow}>
                       <TextField
-                        label="Amount"
+                        label={t.amount}
                         placeholder="6"
                         value={cost}
                         onChangeText={setCost}
                         keyboardType="decimal-pad"
-                        hint={costInvalid ? 'Use a number, like 6 or 1.5.' : undefined}
+                        hint={costInvalid ? t.amountInvalid : undefined}
                       />
                     </View>
                     <View style={styles.grow}>
                       <TextField
-                        label="Unit"
-                        placeholder="€ or minutes"
+                        label={t.unit}
+                        placeholder={t.unitPlaceholder}
                         value={costUnit}
                         onChangeText={setCostUnit}
                       />
@@ -480,18 +487,15 @@ function EditorForm({
               </>
             ) : (
               <>
-                <Section
-                  title="Cue and reward"
-                  hint="Tie it to something you already do, and give yourself something to look forward to."
-                >
+                <Section title={t.cueReward} hint={t.cueRewardHint}>
                   {anchors.length > 0 ? (
                     <View style={styles.field}>
                       <Text variant="label" color="inkMuted">
-                        After another habit
+                        {t.afterAnother}
                       </Text>
                       <View style={styles.chips}>
                         <Chip
-                          label="None"
+                          label={t.none}
                           tone="primary"
                           selected={!anchor}
                           onPress={() => setAnchorId(null)}
@@ -510,15 +514,15 @@ function EditorForm({
                   ) : null}
                   {anchor ? null : (
                     <TextField
-                      label={anchors.length > 0 ? 'Or after…' : 'After…'}
-                      placeholder="I pour my morning coffee"
+                      label={anchors.length > 0 ? t.orAfter : t.after}
+                      placeholder={t.cuePlaceholder}
                       value={cue}
                       onChangeText={setCue}
                     />
                   )}
                   <TextField
-                    label="Then, as a reward"
-                    placeholder="A slow coffee on the balcony"
+                    label={t.reward}
+                    placeholder={t.rewardPlaceholder}
                     value={reward}
                     onChangeText={setReward}
                   />
@@ -531,31 +535,25 @@ function EditorForm({
                   ) : null}
                 </Section>
 
-                <Section
-                  title="Make it easy"
-                  hint="Set up your surroundings so the habit is the obvious thing to do."
-                >
+                <Section title={t.easy} hint={t.easyHint}>
                   <StepListEditor
                     steps={environment}
                     onChange={setEnvironment}
-                    placeholder="Put the book on the pillow"
+                    placeholder={t.easyPlaceholder}
                   />
                   <TextField
-                    label="Pair it with something you enjoy"
-                    placeholder="Only listen to my podcast while I walk"
+                    label={t.bundle}
+                    placeholder={t.bundlePlaceholder}
                     value={bundle}
                     onChangeText={setBundle}
                   />
                 </Section>
 
                 {Platform.OS !== 'web' ? (
-                  <Section
-                    title="Check off automatically"
-                    hint="Uses your phone’s health data. It never marks a day as missed."
-                  >
+                  <Section title={t.autoCheck} hint={t.autoCheckHint}>
                     <View style={styles.chips}>
                       <Chip
-                        label="Off"
+                        label={t.off}
                         tone="primary"
                         selected={!healthMetric}
                         onPress={() => setHealthMetric(null)}
@@ -563,7 +561,7 @@ function EditorForm({
                       {HEALTH_METRIC_KEYS.map((m) => (
                         <Chip
                           key={m}
-                          label={HEALTH_METRICS[m].label}
+                          label={t.healthMetric[m]}
                           tone="primary"
                           selected={healthMetric === m}
                           onPress={() => {
@@ -576,17 +574,11 @@ function EditorForm({
                     </View>
                     {healthMetric ? (
                       <TextField
-                        label={`Goal (${HEALTH_METRICS[healthMetric].unit})`}
+                        label={t.goal(t.healthUnit[healthMetric])}
                         value={healthGoal}
                         onChangeText={setHealthGoal}
                         keyboardType="decimal-pad"
-                        hint={
-                          healthInvalid
-                            ? `Between ${HEALTH_METRICS[healthMetric].min} and ${HEALTH_METRICS[healthMetric].max.toLocaleString('en-US')}.`
-                            : healthMetric === 'sleepHours'
-                              ? `Done once last night's sleep reaches ${healthGoalLabel(healthMetric, goalNumber)}.`
-                              : `Done once today reaches ${healthGoalLabel(healthMetric, goalNumber)}.`
-                        }
+                        hint={goalHint(t, healthMetric, goalNumber, healthInvalid)}
                       />
                     ) : null}
                   </Section>
@@ -596,17 +588,13 @@ function EditorForm({
 
             <ListGroup>
               <ListRow
-                title={isBreak ? 'Clear by default' : 'Done by default'}
-                subtitle={
-                  isBreak
-                    ? 'Each day counts as clear unless you mark a slip.'
-                    : 'Each day counts as done unless you mark it not done.'
-                }
+                title={isBreak ? t.clearByDefault : t.doneByDefault}
+                subtitle={isBreak ? t.clearByDefaultHint : t.doneByDefaultHint}
                 trailing={
                   <Switch
                     value={autoDone}
                     onChange={setAutoDone}
-                    accessibilityLabel={isBreak ? 'Clear by default' : 'Done by default'}
+                    accessibilityLabel={isBreak ? t.clearByDefault : t.doneByDefault}
                   />
                 }
               />
@@ -616,14 +604,14 @@ function EditorForm({
 
         <View style={styles.actions}>
           <Button
-            label={isNew ? 'Add habit' : 'Save'}
+            label={isNew ? t.add : t.save}
             size="lg"
             block
             disabled={!canSave}
             onPress={save}
           />
           {habit ? (
-            <Button label="Delete habit" variant="dangerText" block onPress={confirmDelete} />
+            <Button label={t.deleteHabit} variant="dangerText" block onPress={confirmDelete} />
           ) : null}
         </View>
       </ScrollView>
@@ -633,16 +621,16 @@ function EditorForm({
           open={lookOpen}
           onRequestClose={() => setLookOpen(false)}
           onClosed={() => setLookMounted(false)}
-          accessibilityLabel="Icon and color"
+          accessibilityLabel={t.look}
         >
           <View style={styles.lookSheet}>
             <SheetHeader
-              title="Icon and color"
+              title={t.look}
               leading={<HabitIcon icon={icon} color={color} size={44} />}
             />
             <ColorPicker value={color} onChange={setColor} />
             <IconPicker value={icon} color={color} onChange={setIcon} />
-            <Button label="Done" size="lg" block onPress={() => setLookOpen(false)} />
+            <Button label={t.done} size="lg" block onPress={() => setLookOpen(false)} />
           </View>
         </Sheet>
       ) : null}
@@ -660,13 +648,14 @@ function StepListEditor({
   onChange: (steps: EnvironmentStep[]) => void;
   placeholder: string;
 }) {
+  const t = useT().editor;
   return (
     <>
       {steps.map((step, i) => (
         <View key={i} style={styles.step}>
           <View style={styles.grow}>
             <TextField
-              accessibilityLabel={`Step ${i + 1}`}
+              accessibilityLabel={t.step(i + 1)}
               placeholder={placeholder}
               value={step.text}
               onChangeText={(text) => onChange(steps.map((s, j) => (j === i ? { ...s, text } : s)))}
@@ -675,19 +664,33 @@ function StepListEditor({
           <IconButton
             icon={{ ios: 'xmark', android: 'close' }}
             tone="plain"
-            accessibilityLabel={`Remove step ${i + 1}`}
+            accessibilityLabel={t.removeStep(i + 1)}
             onPress={() => onChange(steps.filter((_, j) => j !== i))}
           />
         </View>
       ))}
       <Button
-        label={steps.length === 0 ? 'Add a step' : 'Add another step'}
+        label={steps.length === 0 ? t.addStep : t.addAnotherStep}
         variant="secondary"
         block
         onPress={() => onChange([...steps, { text: '', done: false }])}
       />
     </>
   );
+}
+
+type EditorText = Messages['editor'];
+
+/** The goal field's hint: the valid range when the goal is out of it, else what will count. */
+function goalHint(t: EditorText, metric: HealthMetric, goal: number, invalid: boolean): string {
+  const { min, max } = HEALTH_METRICS[metric];
+  if (invalid) return t.goalRange(formatNumber(t, min), formatNumber(t, max));
+  const label = t.healthGoal[metric](formatNumber(t, goal));
+  return metric === 'sleepHours' ? t.goalHintSleep(label) : t.goalHintToday(label);
+}
+
+function formatNumber(t: EditorText, n: number): string {
+  return n.toLocaleString(t.numberLocale);
 }
 
 const styles = StyleSheet.create({
@@ -704,7 +707,7 @@ const styles = StyleSheet.create({
   field: { gap: space.sm },
   badge: {
     position: 'absolute',
-    right: -4,
+    end: -4,
     bottom: -4,
     width: 22,
     height: 22,

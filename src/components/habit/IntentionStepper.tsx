@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui';
+import { useT } from '@/i18n';
 import { space, useColors } from '@/theme';
 
 import type { IntentionSteps } from './intention';
@@ -8,10 +9,11 @@ import type { IntentionSteps } from './intention';
 /** Cue → habit → reward, as a small vertical stepper. The habit step is the filled one. */
 export function IntentionStepper({ steps }: { steps: IntentionSteps }) {
   const colors = useColors();
+  const t = useT().habitPage.intention;
   const rows = [
-    steps.after ? { label: 'After', text: steps.after, main: false } : null,
-    { label: 'I will', text: steps.action, main: true },
-    steps.then ? { label: 'Then', text: steps.then, main: false } : null,
+    steps.after ? { label: t.after, text: steps.after, main: false } : null,
+    { label: t.iWill, text: steps.action, main: true },
+    steps.then ? { label: t.then, text: steps.then, main: false } : null,
   ].filter((r) => r !== null);
 
   return (

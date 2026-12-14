@@ -3,7 +3,7 @@ import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { useMemo } from 'react';
 
 import { db } from '@/db/client';
-import { type Appearance, type HabitWithMeta, toHabits, toLogs, toSettings } from '@/db/mappers';
+import { type Appearance, type HabitWithMeta, type Language, toHabits, toLogs, toSettings } from '@/db/mappers';
 import { dismissals, habits, logs, settings } from '@/db/schema';
 import { withAutoDone } from '@/engine/autoDone';
 import { evaluate, type Evaluation } from '@/engine/rules';
@@ -24,6 +24,7 @@ export interface KeystoneData {
   /** Evening check-in time; null = off. */
   checkInTime: string | null;
   comebackNudges: boolean;
+  language: Language | null;
   /** False until the first read from SQLite has landed. */
   loaded: boolean;
   evaluation: Evaluation;
@@ -64,6 +65,7 @@ export function useKeystone(): KeystoneData {
       appearance: s.appearance,
       checkInTime: s.checkInTime,
       comebackNudges: s.comebackNudges,
+      language: s.language,
       loaded: !!habitsAt && !!settingsAt && !!logsAt,
       evaluation: evaluate({
         habits: all,

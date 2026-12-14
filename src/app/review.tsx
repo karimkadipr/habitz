@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -9,24 +8,26 @@ import { Button, Card, DotStrip, IconButton, RankBadge, Section, Text } from '@/
 import { reorderHabits, setHabitState, updateSettings } from '@/db/repo';
 import { weekReview } from '@/engine/review';
 import { moveItem, sectionOrder, suggestionKey } from '@/engine/rules';
+import { formatDate, useT } from '@/i18n';
 import { fromDateKey } from '@/lib/date';
 import { acceptSuggestion } from '@/store/actions';
 import { useKeystone } from '@/store/useKeystone';
 import { space, useColors } from '@/theme';
 
-const day = (d: string) => format(fromDateKey(d), 'MMM d');
 
 /**
  * Plan 2 weekly review: look back at the week, settle what slipped,
  * decide on unlocks, and set the order for next week.
  */
 export default function WeeklyReviewScreen() {
+  const t = useT().review;
   const colors = useColors();
   const { habits, logs, today, evaluation, loaded } = useKeystone();
   // What the user already acted on here, so the card can say so instead of disappearing.
   const [handled, setHandled] = useState<Record<string, string>>({});
   if (!loaded) return null;
 
+  const day = (d: string) => formatDate(fromDateKey(d), t.dayPattern);
   const review = weekReview(habits, logs, today);
   const headline = reviewHeadline(review);
   const byId = (id: string) => habits.find((h) => h.id === id);
@@ -55,7 +56,7 @@ export default function WeeklyReviewScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Weekly review' }} />
+      <Stack.Screen options={{ title: t.title }} />
       <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <Text variant="overline" color="inkMuted">
@@ -68,7 +69,7 @@ export default function WeeklyReviewScreen() {
         </View>
 
         {review.habits.length > 0 ? (
-          <Section title="Your week">
+          <Section title={t.yourWeek}>
             <Card padded={false}>
               {review.habits.map((w, i) => {
                 const h = byId(w.habitId);
@@ -101,10 +102,7 @@ export default function WeeklyReviewScreen() {
         ) : null}
 
         {review.slipped.length > 0 ? (
-          <Section
-            title="What slipped"
-            hint="Make it smaller rather than stopping. Showing up matters more than size."
-          >
+          <Section title={t.slippedTitle} hint={t.slippedHint}>
             {review.slipped.map((id) => {
               const h = byId(id);
               if (!h) return null;
@@ -117,29 +115,27 @@ export default function WeeklyReviewScreen() {
                   ) : (
                     <>
                       <Text color="inkMuted">
-                        {h.kind === 'break'
-                          ? 'What would make it harder to slip next week? Add a step to make it harder.'
-                          : 'What would make it easier to show up next week? A smaller version, a better time or a cue.'}
+                        {h.kind === 'break' ? t.slippedBreak : t.slippedBuild}
                       </Text>
                       <View style={styles.actions}>
                         <Button
-                          label={h.kind === 'break' ? 'Make it harder' : 'Adjust it'}
+                          label={h.kind === 'break' ? t.makeHarder : t.adjust}
                           variant="secondary"
                           onPress={() =>
                             router.push({ pathname: '/habit/edit', params: { id: h.id } })
                           }
                         />
                         <Button
-                          label="Keep it as is"
+                          label={t.keepAsIs}
                           variant="ghost"
-                          onPress={() => done(key, 'Keeping it as is.')}
+                          onPress={() => done(key, t.keepingAsIs)}
                         />
                         <Button
-                          label="Pause it"
+                          label={t.pause}
                           variant="ghost"
                           onPress={() => {
                             setHabitState(h.id, 'paused', today);
-                            done(key, 'Paused. It waits for you in Habits.');
+                            done(key, t.paused);
                           }}
                         />
                       </View>
@@ -152,7 +148,7 @@ export default function WeeklyReviewScreen() {
         ) : null}
 
         {decisions.length > 0 ? (
-          <Section title="Decisions">
+          <Section title={t.decisions}>
             {decisions.map((s) => {
               const h = byId(s.habitId);
               if (!h) return null;
@@ -175,10 +171,7 @@ export default function WeeklyReviewScreen() {
         ) : null}
 
         {active.length > 1 ? (
-          <Section
-            title="Order for next week"
-            hint="The top one is protected first when things get busy."
-          >
+          <Section title={t.orderTitle} hint={t.orderHint}>
             <Card padded={false}>
               {active.map((h, i) => (
                 <View
@@ -198,14 +191,14 @@ export default function WeeklyReviewScreen() {
                   <IconButton
                     icon={{ ios: 'chevron.up', android: 'keyboard_arrow_up' }}
                     tone="plain"
-                    accessibilityLabel={`Move ${h.name} up`}
+                    accessibilityLabel={t.moveUp(h.name)}
                     disabled={i === 0}
                     onPress={() => moveActive(i, i - 1)}
                   />
                   <IconButton
                     icon={{ ios: 'chevron.down', android: 'keyboard_arrow_down' }}
                     tone="plain"
-                    accessibilityLabel={`Move ${h.name} down`}
+                    accessibilityLabel={t.moveDown(h.name)}
                     disabled={i === active.length - 1}
                     onPress={() => moveActive(i, i + 1)}
                   />
@@ -215,7 +208,7 @@ export default function WeeklyReviewScreen() {
           </Section>
         ) : null}
 
-        <Button label="Finish review" size="lg" block onPress={finish} />
+        <Button label={t.finish} size="lg" block onPress={finish} />
       </ScrollView>
     </>
   );
@@ -240,8 +233,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    paddingLeft: space.lg,
-    paddingRight: space.sm,
+    paddingStart: space.lg,
+    paddingEnd: space.sm,
     minHeight: 52,
   },
   grow: { flex: 1 },

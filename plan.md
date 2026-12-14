@@ -247,3 +247,14 @@ Out of scope for now: backend, accounts, cloud sync, social/accountability partn
 ## "Not done today" (build habits)
 - Long press → "Not done today" logs `missed` for today (for habits with a time window, e.g. wake up at 9). Row shows an × and "Not done today"; tapping the check still marks it done.
 - Today hides the "bring it back today" prompt and focus card for a habit marked not done today; the engine still counts it as at risk, so tomorrow's "don't miss twice" and unlock gating are unchanged.
+
+## 2-minute version (optional)
+- `habits.small_version` (build habits only), optional field under the name in the editor. Shown on the habit page, in the long-press "Did a small version" line, the "bring it back" card/sheet and the recover reminder. Never required.
+
+## Languages: English, French, Arabic
+- Strings in `src/i18n/<locale>/<namespace>.ts`; fr/ar typed against en, so a missing key fails tsc. `useT()` in components, `getT()` outside React; `formatDate` for localized dates.
+- `settings.language` (null = phone language). Root layout provides the locale; background tasks set it from settings before writing text.
+- Arabic is right to left: switching to/from Arabic sets I18nManager and restarts the app (local module `modules/app-restart`, Android). iOS asks the user to reopen.
+
+## Onboarding
+- No habit creation. 1) language, 2) notifications with the reasons and an "Enable notifications" button that triggers the system prompt, 3) how Habitz works (one at a time, two minutes counts, never miss twice). Ends on Today's empty state.

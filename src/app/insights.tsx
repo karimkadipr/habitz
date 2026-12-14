@@ -6,6 +6,7 @@ import { ValleyChart } from '@/components/habit/ValleyChart';
 import { WeekBars } from '@/components/habit/WeekBars';
 import { Card, Chip, EmptyState, RankBadge, Section, Text } from '@/components/ui';
 import { VALLEY_HORIZON, valleyCurve, weeklyConsistency } from '@/engine/insights';
+import { useT } from '@/i18n';
 import { useKeystone } from '@/store/useKeystone';
 import { space, useColors } from '@/theme';
 
@@ -13,6 +14,7 @@ const WEEKS = 8;
 
 /** Plan 2 insights: consistency trend per priority rank, and the valley of disappointment. */
 export default function InsightsScreen() {
+  const t = useT().insights;
   const colors = useColors();
   const { habits, logs, today, loaded } = useKeystone();
   const active = habits.filter((h) => h.state === 'active').sort((a, b) => a.priority - b.priority);
@@ -25,19 +27,13 @@ export default function InsightsScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Insights' }} />
+      <Stack.Screen options={{ title: t.title }} />
       <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.content}>
         {active.length === 0 ? (
-          <EmptyState
-            title="Nothing to show yet"
-            message="Insights appear once you have an active habit."
-          />
+          <EmptyState title={t.emptyTitle} message={t.emptyMessage} />
         ) : (
           <>
-            <Section
-              title={`Consistency, last ${WEEKS} weeks`}
-              hint="By priority. The top habits are the ones to protect when life gets busy."
-            >
+            <Section title={t.consistencyTitle(WEEKS)} hint={t.consistencyHint}>
               {active.map((h) => (
                 <Card key={h.id}>
                   <View style={styles.titleRow}>
@@ -51,10 +47,7 @@ export default function InsightsScreen() {
               ))}
             </Section>
 
-            <Section
-              title="The valley of disappointment"
-              hint="Effort adds up day by day. Results compound, so for weeks they feel smaller than the work. That gap is normal, not a sign it isn't working."
-            >
+            <Section title={t.valleyTitle} hint={t.valleyHint}>
               {active.length > 1 ? (
                 <View style={styles.chips}>
                   {active.map((h) => (
@@ -70,19 +63,13 @@ export default function InsightsScreen() {
               ) : null}
               {picked && last ? (
                 <Card>
-                  <Text variant="headline">
-                    {last.votes} {last.votes === 1 ? 'vote' : 'votes'} in {last.day + 1}{' '}
-                    {last.day === 0 ? 'day' : 'days'}
-                  </Text>
+                  <Text variant="headline">{t.votesInDays(last.votes, last.day + 1)}</Text>
                   <ValleyChart points={valley} />
                   <Text variant="label" color="inkMuted">
-                    {last.votes >= VALLEY_HORIZON
-                      ? 'Past the valley: this is where it starts to feel automatic.'
-                      : `Habits take around ${VALLEY_HORIZON} days to feel automatic. Keep voting.`}
+                    {last.votes >= VALLEY_HORIZON ? t.pastValley : t.keepVoting(VALLEY_HORIZON)}
                   </Text>
                   <Text variant="caption" color="inkFaint">
-                    Effort is your real check-ins. The results line is an illustration of
-                    compounding, not a measurement.
+                    {t.illustration}
                   </Text>
                 </Card>
               ) : null}

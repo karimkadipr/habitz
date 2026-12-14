@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { StyleSheet } from 'react-native';
@@ -19,6 +18,7 @@ import { currentStreak } from '@/engine/streaks';
 import { reviewDue } from '@/engine/review';
 import { activeAnchor, stackOrder, upNext } from '@/engine/stacking';
 import type { LogValue } from '@/engine/types';
+import { formatDate, useT } from '@/i18n';
 import { fromDateKey } from '@/lib/date';
 import { scheduleStackNudges } from '@/lib/notifications';
 import { showSheet } from '@/store/overlay';
@@ -28,6 +28,7 @@ import { space } from '@/theme';
 
 export default function TodayScreen() {
   const { habits, logs, today, evaluation, lastReviewOn } = useKeystone();
+  const t = useT();
   const rows = todayRows(habits, logs, today);
   const { rest, done, total } = rows;
   // Stacked habits sit right under their anchor.
@@ -74,28 +75,28 @@ export default function TodayScreen() {
     const logged = todaysLog(h.id);
     const isBreak = h.kind === 'break';
     const rest = {
-      label: 'Rest day',
-      description: "Today won't count for or against you.",
+      label: t.today.restDay,
+      description: t.today.restDayDescription,
       leading: <SheetIcon ios="moon.zzz.fill" android="bedtime" />,
       selected: logged?.value === 'skipped',
       onPress: () => write(h, 'skipped'),
     };
     const history = {
-      label: 'History and past days',
-      description: 'See your streak and change earlier days.',
+      label: t.today.history,
+      description: t.today.historyDescription,
       leading: <SheetIcon ios="calendar" android="calendar_month" />,
       onPress: () => router.push({ pathname: '/habit/[id]', params: { id: h.id } }),
     };
     showSheet({
       layout: 'list',
-      overline: 'Today',
+      overline: t.today.sheetOverline,
       title: h.name,
       leading: <HabitIcon icon={h.icon} color={h.color} size={44} />,
       actions: isBreak
         ? [
             {
-              label: 'I slipped',
-              description: 'Note what you were needing.',
+              label: t.today.iSlipped,
+              description: t.today.iSlippedDescription,
               leading: <SheetIcon ios="arrow.uturn.backward" android="undo" />,
               selected: logged?.value === 'missed' && !logged.auto,
               onPress: () => router.push({ pathname: '/slip', params: { habitId: h.id } }),
@@ -105,15 +106,17 @@ export default function TodayScreen() {
           ]
         : [
             {
-              label: 'Did a small version',
-              description: 'Still counts, and keeps the streak going.',
+              label: t.today.didSmallVersion,
+              description: h.smallVersion
+                ? t.today.smallVersionStillCounts(h.smallVersion)
+                : t.today.smallVersionDescription,
               leading: <SheetIcon ios="circle.lefthalf.filled" android="contrast" />,
               selected: logged?.value === 'mini',
               onPress: () => write(h, 'mini'),
             },
             {
-              label: 'Not done today',
-              description: "Missed its window. Tomorrow's a fresh start.",
+              label: t.today.notDoneToday,
+              description: t.today.notDoneDescription,
               leading: <SheetIcon ios="xmark.circle" android="cancel" />,
               selected: logged?.value === 'missed' && !logged.auto,
               onPress: () => write(h, 'missed'),
@@ -138,7 +141,9 @@ export default function TodayScreen() {
         upNext={nextIds.has(h.id)}
         note={todaysLog(h.id)?.note}
         cue={
-          nextIds.has(h.id) ? `Up next, after ${activeAnchor(h, habits)?.name}` : cueLine(h, habits)
+          nextIds.has(h.id)
+            ? t.today.upNextAfter(activeAnchor(h, habits)?.name ?? '')
+            : cueLine(h, habits)
         }
         onToggle={() => write(h, nextOnTap(state))}
         onMore={() => more(h)}
@@ -147,15 +152,15 @@ export default function TodayScreen() {
     );
   };
 
-  const dateLine = format(fromDateKey(today), 'EEEE, MMM d');
+  const dateLine = formatDate(fromDateKey(today), t.today.dateLine);
 
   if (scheduled.length + rest.length === 0) {
     return (
-      <Screen title="Today" eyebrow={dateLine}>
+      <Screen title={t.today.title} eyebrow={dateLine}>
         <EmptyState
-          title="Nothing active yet"
-          message="Add the habit that matters most. Pick an icon and a color, and start small."
-          actionLabel="Add a habit"
+          title={t.today.emptyTitle}
+          message={t.today.emptyMessage}
+          actionLabel={t.today.emptyAction}
           onAction={() => router.push('/habit/edit')}
         />
       </Screen>
@@ -184,12 +189,12 @@ export default function TodayScreen() {
 
   return (
     <Screen
-      title="Today"
+      title={t.today.title}
       eyebrow={dateLine}
       right={
         total > 0 ? (
           <Text variant="label" color="inkMuted" style={styles.progress}>
-            {done} of {total} done
+            {t.today.doneOf(done, total)}
           </Text>
         ) : null
       }
@@ -201,20 +206,22 @@ export default function TodayScreen() {
           {scheduled.map((h) => row(h))}
           {total > 0 && done === total ? (
             <Text variant="statement" color="inkMuted" style={styles.allDone}>
-              That&apos;s everything for today.
+              {t.today.allDone}
             </Text>
           ) : null}
           {waiting?.kind === 'waitingForStart' ? (
             <Text variant="label" color="inkMuted" style={styles.allDone}>
-              Next up: {byId(waiting.habitId)?.name}, starting{' '}
-              {format(fromDateKey(waiting.startsOn), 'EEEE, MMM d')}.
+              {t.today.nextUpStarting(
+                byId(waiting.habitId)?.name ?? '',
+                formatDate(fromDateKey(waiting.startsOn), t.today.dateLine),
+              )}
             </Text>
           ) : null}
         </Section>
       ) : null}
 
       {rest.length > 0 ? (
-        <Section title="Not scheduled today" gap={space.sm + 2}>
+        <Section title={t.today.notScheduled} gap={space.sm + 2}>
           {rest.map((h) => row(h, true))}
         </Section>
       ) : null}

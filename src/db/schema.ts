@@ -29,6 +29,8 @@ export const habits = sqliteTable('habits', {
     .$type<{ text: string; done: boolean }[]>()
     .notNull()
     .default([]),
+  /** The 2-minute version, e.g. 'Read one page'. Optional. */
+  smallVersion: text('small_version'),
   /** Temptation bundling: 'Only listen to my podcast while I walk'. */
   bundle: text('bundle'),
   /** Break mode: "What need is this filling?" */
@@ -80,6 +82,8 @@ export const settings = sqliteTable('settings', {
   checkInTime: text('check_in_time').default('20:00'),
   /** Gentle reminders after a few days away from the app. */
   comebackNudges: integer('comeback_nudges', { mode: 'boolean' }).notNull().default(true),
+  /** 'en' | 'fr' | 'ar'; null = follow the phone. */
+  language: text('language'),
 });
 
 /** A suggestion the user dismissed. Hidden for that habit on that day only. */

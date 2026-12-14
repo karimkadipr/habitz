@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
+import { useT } from '@/i18n';
 import { useColors } from '@/theme';
 
 import { Text } from './Text';
@@ -16,6 +17,7 @@ type Props = {
 
 /** % ring over recent scheduled days. Replaces streaks. */
 export function ConsistencyRing({ value, size = 112, caption, accent }: Props) {
+  const t = useT();
   const colors = useColors();
   const stroke = size * 0.09;
   const r = (size - stroke) / 2;
@@ -25,7 +27,7 @@ export function ConsistencyRing({ value, size = 112, caption, accent }: Props) {
   return (
     <View
       accessible
-      accessibilityLabel={pct === null ? 'Not enough days yet' : `${pct} percent consistency`}
+      accessibilityLabel={pct === null ? t.ui.notEnoughDays : t.ui.percentConsistency(pct)}
       style={{ width: size, height: size }}
     >
       <Svg width={size} height={size}>

@@ -3,6 +3,7 @@ import { AndroidImportance } from 'expo-notifications';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
+import { currentLocale, getT, type Locale } from '@/i18n';
 import { fromDateKey } from '@/lib/date';
 import { upNext } from '@/engine/stacking';
 import type { Habit } from '@/engine/types';
@@ -31,28 +32,40 @@ Notifications.setNotificationHandler({
 export const REMINDER_ACTIONS = { done: 'done', mini: 'mini' } as const;
 const CATEGORIES = { build: 'habit-build', break: 'habit-break' } as const;
 
-let categoriesReady: Promise<unknown> | null = null;
+/** The language the buttons and the channel were last registered in. */
+let registered: { locale: Locale; done: Promise<void> } | null = null;
 
-function ensureCategories() {
-  const quiet = { opensAppToForeground: false };
-  categoriesReady ??= Promise.all([
-    Notifications.setNotificationCategoryAsync(CATEGORIES.build, [
-      { identifier: REMINDER_ACTIONS.done, buttonTitle: 'Done', options: quiet },
-      { identifier: REMINDER_ACTIONS.mini, buttonTitle: 'Small version', options: quiet },
-    ]),
-    Notifications.setNotificationCategoryAsync(CATEGORIES.break, [
-      { identifier: REMINDER_ACTIONS.done, buttonTitle: 'Stayed clear', options: quiet },
-    ]),
-  ]);
-  return categoriesReady;
+/** Register the buttons and the channel, again whenever the language has changed since. */
+function ensureChannel(): Promise<void> {
+  const locale = currentLocale();
+  if (registered?.locale !== locale) registered = { locale, done: registerChannelAndButtons() };
+  return registered.done;
 }
 
-async function ensureChannel() {
-  await ensureCategories();
+async function registerChannelAndButtons() {
+  await registerButtons();
+  await registerChannel();
+}
+
+function registerButtons() {
+  const { actions } = getT().reminders;
+  const quiet = { opensAppToForeground: false };
+  return Promise.all([
+    Notifications.setNotificationCategoryAsync(CATEGORIES.build, [
+      { identifier: REMINDER_ACTIONS.done, buttonTitle: actions.done, options: quiet },
+      { identifier: REMINDER_ACTIONS.mini, buttonTitle: actions.smallVersion, options: quiet },
+    ]),
+    Notifications.setNotificationCategoryAsync(CATEGORIES.break, [
+      { identifier: REMINDER_ACTIONS.done, buttonTitle: actions.stayedClear, options: quiet },
+    ]),
+  ]);
+}
+
+/** Android 13+ only shows the permission prompt once a channel exists. Its name can be renamed later. */
+async function registerChannel() {
   if (Platform.OS !== 'android') return;
-  // Android 13+ only shows the permission prompt once a channel exists.
   await Notifications.setNotificationChannelAsync(CHANNEL, {
-    name: 'Habit reminders',
+    name: getT().reminders.channelName,
     importance: AndroidImportance.DEFAULT,
   });
 }
@@ -92,9 +105,10 @@ async function cancelWhere(keep: (r: Notifications.NotificationRequest) => boole
 export function applyReminderPlan(plan: PlannedReminder[]): Promise<void> {
   return enqueue(async () => {
     await cancelWhere((r) => kindOf(r) === 'stack');
+    // Runs after a change of language too, so the buttons and channel name follow it.
+    await ensureChannel();
     const { granted } = await Notifications.getPermissionsAsync();
     if (!granted || plan.length === 0) return;
-    await ensureChannel();
     for (const r of plan) {
       const when = fromDateKey(r.date);
       when.setHours(r.hour, r.minute, 0, 0);

@@ -1,0 +1,37 @@
+export const review = {
+  title: 'Weekly review',
+  /** date-fns pattern for the week's first and last day. */
+  dayPattern: 'MMM d',
+  freshStartTitle: 'A fresh start',
+  freshStartMessage: 'Nothing was scheduled this week. Plan the next one.',
+  tally: (showedUp: number, scheduled: number) =>
+    `You showed up ${showedUp} of ${scheduled} times.`,
+  strongTitle: 'A strong week',
+  keptShowingTitle: 'You kept showing up',
+  keptShowingMessage: (tally: string) => `${tally} Every one is a vote.`,
+  quietTitle: 'A quiet week',
+  quietMessage: 'It happens. The next one starts small.',
+  nothingScheduled: 'Nothing scheduled yet',
+  clearDays: (showedUp: number, scheduled: number) => `Clear ${showedUp} of ${scheduled} days`,
+  days: (showedUp: number, scheduled: number) => `${showedUp} of ${scheduled} days`,
+  keptSmall: (n: number) => ` · ${n} kept small`,
+  yourWeek: 'Your week',
+  slippedTitle: 'What slipped',
+  slippedHint: 'Make it smaller rather than stopping. Showing up matters more than size.',
+  slippedBreak:
+    'What would make it harder to slip next week? Add a step to make it harder.',
+  slippedBuild:
+    'What would make it easier to show up next week? A smaller version, a better time or a cue.',
+  makeHarder: 'Make it harder',
+  adjust: 'Adjust it',
+  keepAsIs: 'Keep it as is',
+  keepingAsIs: 'Keeping it as is.',
+  pause: 'Pause it',
+  paused: 'Paused. It waits for you in Habits.',
+  decisions: 'Decisions',
+  orderTitle: 'Order for next week',
+  orderHint: 'The top one is protected first when things get busy.',
+  moveUp: (name: string) => `Move ${name} up`,
+  moveDown: (name: string) => `Move ${name} down`,
+  finish: 'Finish review',
+};

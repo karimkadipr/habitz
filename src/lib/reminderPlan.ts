@@ -9,6 +9,7 @@
  */
 import { isScheduled } from '@/engine/rules';
 import type { DateKey, Habit, HabitKind, Log } from '@/engine/types';
+import { getT } from '@/i18n';
 import { addDaysKey } from '@/lib/date';
 
 /** reminder: one habit at its own time. checkIn: the evening list. comeback: after days away. */
@@ -40,20 +41,18 @@ export function formatTime(hour: number, minute: number): string {
 }
 
 function reminderCopy(h: Habit, recover: boolean): { title: string; body: string } {
+  const t = getT().reminders;
   if (h.kind === 'break') {
     return recover
-      ? {
-          title: `A fresh day for ${h.name}`,
-          body: 'One slip changes nothing. Make it hard today.',
-        }
-      : { title: h.name, body: 'Check in: did you stay clear today?' };
+      ? { title: t.freshDay(h.name), body: t.oneSlip }
+      : { title: h.name, body: t.breakCheckIn };
   }
   return recover
     ? {
-        title: `Bring ${h.name} back today`,
-        body: 'Missing once is fine. A small version counts, even two minutes.',
+        title: t.bringBack(h.name),
+        body: h.smallVersion ? t.missingOnceWithSmall(h.smallVersion) : t.missingOnce,
       }
-    : { title: h.name, body: h.why?.trim() || 'A small step today.' };
+    : { title: h.name, body: h.why?.trim() || t.smallStep };
 }
 
 interface PlanInput {
@@ -118,7 +117,8 @@ export function stackNudge(
   habit: Pick<Habit, 'name'>,
   anchorName: string,
 ): { title: string; body: string } {
-  return { title: `After ${anchorName}: ${habit.name}`, body: 'Now is a good moment.' };
+  const t = getT().reminders;
+  return { title: t.stackTitle(anchorName, habit.name), body: t.stackBody };
 }
 
 /** Most notifications Keystone sends in one day. A habit's own reminders always go out; extras fill what is left. */
@@ -189,31 +189,15 @@ function openHabits(habits: Habit[], logs: Log[], date: DateKey): Habit[] {
 }
 
 function checkInCopy(open: Habit[]): { title: string; body: string } {
+  const t = getT().reminders;
   if (open.length === 1) {
-    return {
-      title: `${open[0].name} is still open`,
-      body: 'There is still time. A small version counts.',
-    };
+    return { title: t.oneStillOpen(open[0].name), body: t.oneStillOpenBody };
   }
   return {
-    title: `${open.length} habits still open`,
-    body: `${listNames(open.map((h) => h.name))}. A small version counts.`,
+    title: t.manyStillOpen(open.length),
+    body: t.manyStillOpenBody(t.listNames(open.map((h) => h.name))),
   };
 }
-
-/** "Read, Walk and Stretch". */
-function listNames(names: string[]): string {
-  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-}
-
-const COMEBACK_COPY = [
-  {
-    title: 'Your habits are still here',
-    body: 'Pick one and do the smallest version. That counts.',
-  },
-  { title: 'A fresh start', body: 'Missing days is part of it. Begin again with one habit today.' },
-  { title: 'Ready when you are', body: 'Open Habitz and choose one small thing for today.' },
-];
 
 /**
  * Notes for days away. Opening the app re-plans, which pushes them further out,
@@ -224,13 +208,14 @@ export function planComebacks({
   today,
 }: Pick<NotificationInput, 'habits' | 'today'>): PlannedReminder[] {
   if (!habits.some((h) => h.state === 'active')) return [];
+  const copy = getT().reminders.comebacks;
   return COMEBACK_DAYS.map((days, i) => ({
     kind: 'comeback' as const,
     habitId: null,
     habitKind: null,
     date: addDaysKey(today, days),
     ...COMEBACK_TIME,
-    ...COMEBACK_COPY[i],
+    ...copy[i],
   }));
 }
 

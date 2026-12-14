@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import * as Haptics from 'expo-haptics';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -6,6 +5,7 @@ import { useReorderableDrag } from 'react-native-reorderable-list';
 
 import { Chip, RankBadge, Text } from '@/components/ui';
 import type { HabitWithMeta } from '@/db/mappers';
+import { formatDate, useT } from '@/i18n';
 import { fromDateKey } from '@/lib/date';
 import { type ColorToken, radius, space, useColors } from '@/theme';
 
@@ -45,6 +45,7 @@ function QueueRowView({
   onDrag,
 }: Props & { onDrag?: () => void }) {
   const colors = useColors();
+  const t = useT().habits.row;
   const startsLater = habit.state === 'queued' && habit.plannedStart && habit.plannedStart > today;
 
   const renderActions = (_p: unknown, _t: unknown, methods: SwipeableMethods) => (
@@ -80,8 +81,8 @@ function QueueRowView({
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${habit.name}, priority ${rank}`}
-        accessibilityHint="Opens the habit. Swipe left for more actions."
+        accessibilityLabel={t.a11y(habit.name, rank)}
+        accessibilityHint={t.a11yHint}
         accessibilityActions={actions.map((a) => ({ name: a.label, label: a.label }))}
         onAccessibilityAction={(e) =>
           actions.find((a) => a.label === e.nativeEvent.actionName)?.onPress()
@@ -108,13 +109,13 @@ function QueueRowView({
         </View>
         {startsLater ? (
           <Chip
-            label={`Starts ${format(fromDateKey(habit.plannedStart!), 'MMM d')}`}
+            label={t.startsOn(formatDate(fromDateKey(habit.plannedStart!), t.startsDatePattern))}
             tone="primary"
           />
         ) : null}
         {onDrag ? (
           <Pressable
-            accessibilityLabel="Drag to reorder"
+            accessibilityLabel={t.drag}
             delayLongPress={120}
             onLongPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -141,16 +142,16 @@ const styles = StyleSheet.create({
     gap: space.md,
     minHeight: 68,
     paddingVertical: space.md,
-    paddingLeft: space.md + 2,
-    paddingRight: space.xs,
+    paddingStart: space.md + 2,
+    paddingEnd: space.xs,
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  noHandle: { paddingRight: space.lg },
+  noHandle: { paddingEnd: space.lg },
   handle: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center', gap: 3 },
   grip: { width: 16, height: 2, borderRadius: 1 },
   body: { flex: 1, gap: space.xxs },
-  actions: { flexDirection: 'row', alignItems: 'stretch', paddingLeft: space.sm, gap: space.xs },
+  actions: { flexDirection: 'row', alignItems: 'stretch', paddingStart: space.sm, gap: space.xs },
   action: {
     width: 80,
     alignItems: 'center',

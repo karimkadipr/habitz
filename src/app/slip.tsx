@@ -7,6 +7,7 @@ import { SheetHeader } from '@/components/sheet/OverlayHost';
 import { RouteSheet } from '@/components/sheet/RouteSheet';
 import { Button, Chip, TextField } from '@/components/ui';
 import { readHabitNow, readLogsNow, setLog } from '@/db/repo';
+import { useT } from '@/i18n';
 import { useToday } from '@/store/today';
 import { space } from '@/theme';
 
@@ -14,6 +15,7 @@ import { space } from '@/theme';
 export default function SlipSheet() {
   const { habitId } = useLocalSearchParams<{ habitId: string }>();
   const today = useToday();
+  const t = useT();
   // Read synchronously: the sheet measures its content on the first pass.
   const [habit] = useState(() => readHabitNow(habitId));
   const [options] = useState(() => needOptions(habitId, readLogsNow(habitId)));
@@ -21,14 +23,10 @@ export default function SlipSheet() {
   if (!habit) return null;
 
   return (
-    <RouteSheet accessibilityLabel={`Log a slip for ${habit.name}`}>
+    <RouteSheet accessibilityLabel={t.slip.sheetA11y(habit.name)}>
       {(close) => (
         <View style={styles.body}>
-          <SheetHeader
-            overline={habit.name}
-            title="What were you needing just then?"
-            message="A slip is information. Knowing the need helps you meet it another way."
-          />
+          <SheetHeader overline={habit.name} title={t.slip.title} message={t.slip.message} />
           <View style={styles.chips}>
             {options.map((n) => (
               <Chip
@@ -41,19 +39,19 @@ export default function SlipSheet() {
             ))}
           </View>
           <TextField
-            label="Or in your words"
-            placeholder="A break from work"
+            label={t.slip.ownWordsLabel}
+            placeholder={t.slip.ownWordsPlaceholder}
             value={need}
             onChangeText={setNeed}
           />
           <View style={styles.actions}>
             <Button
-              label="Log it"
+              label={t.slip.logIt}
               size="lg"
               block
               onPress={() => close(() => setLog(habit.id, today, 'missed', need))}
             />
-            <Button label="Cancel" variant="ghost" block onPress={() => close()} />
+            <Button label={t.slip.cancel} variant="ghost" block onPress={() => close()} />
           </View>
         </View>
       )}

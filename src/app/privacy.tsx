@@ -2,52 +2,38 @@ import { Stack } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card, Section, Text } from '@/components/ui';
+import { useT } from '@/i18n';
 import { space, useColors } from '@/theme';
 
 /** Privacy policy. Also what Health Connect's "why does this app need access" points to. */
 export default function PrivacyScreen() {
+  const t = useT().privacy;
   const colors = useColors();
   return (
     <>
-      <Stack.Screen options={{ title: 'Privacy' }} />
+      <Stack.Screen options={{ title: t.title }} />
       <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.content}>
         <View style={styles.intro}>
-          <Text variant="headline">Your data stays on this phone</Text>
-          <Text color="inkMuted">
-            Habitz has no account, no server and no analytics. It makes no network requests.
-          </Text>
+          <Text variant="headline">{t.headline}</Text>
+          <Text color="inkMuted">{t.intro}</Text>
         </View>
 
-        <Section title="What Habitz stores">
+        <Section title={t.storesTitle}>
           <Card>
-            <Text>
-              Your habits, the days you log, and your settings, in a database inside the app. You
-              can export it as a file, import it again, or delete it all from Settings.
-            </Text>
+            <Text>{t.storesBody}</Text>
           </Card>
         </Section>
 
-        <Section title="Health data">
+        <Section title={t.healthTitle}>
           <Card>
-            <Text>
-              Only if you link a habit to it, Habitz reads today’s steps, mindful minutes,
-              exercise minutes or last night’s sleep from Apple Health or Health Connect. It reads
-              only the kinds you link, only while the app is open, and only to mark that habit done.
-            </Text>
-            <Text color="inkMuted">
-              Health data is never written, stored, exported or sent anywhere: only the “done” mark
-              on the habit is saved. You can turn access off at any time in the Health app or in
-              Health Connect.
-            </Text>
+            <Text>{t.healthBody}</Text>
+            <Text color="inkMuted">{t.healthNote}</Text>
           </Card>
         </Section>
 
-        <Section title="Notifications and widget">
+        <Section title={t.notificationsTitle}>
           <Card>
-            <Text>
-              Reminders are scheduled on the phone itself. The home-screen widget shows your habit
-              names for today, and on iPhone it keeps the ticks you make until the app saves them.
-            </Text>
+            <Text>{t.notificationsBody}</Text>
           </Card>
         </Section>
       </ScrollView>

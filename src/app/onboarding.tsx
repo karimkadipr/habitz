@@ -1,209 +1,176 @@
+import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Card, IconButton, RankBadge, Segmented, Text, TextField } from '@/components/ui';
-import { createHabit, updateSettings } from '@/db/repo';
-import { moveItem } from '@/engine/rules';
-import { useToday } from '@/store/today';
-import { HABIT_COLOR_KEYS, space, useColors } from '@/theme';
+import { Button, Card, SymbolIcon, Text } from '@/components/ui';
+import { updateSettings } from '@/db/repo';
+import { type Locale, LOCALE_NAMES, LOCALES, useLocale, useT } from '@/i18n';
+import { changeLanguage } from '@/lib/language';
+import { ensureNotificationPermission } from '@/lib/notifications';
+import { radius, space, useColors } from '@/theme';
 
-const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+type Step = 'language' | 'notifications' | 'how';
+const STEPS: Step[] = ['language', 'notifications', 'how'];
 
-/** 1. list your habits → 2. order them → 3. choose how many to start with. */
+/** 1. pick a language → 2. turn on notifications, knowing why → 3. how Habitz works. No habits yet. */
 export default function OnboardingScreen() {
+  const t = useT();
   const colors = useColors();
-  const today = useToday();
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [names, setNames] = useState<string[]>(['', '', '']);
-  const [startCount, setStartCount] = useState(2);
-
-  const habits = names.map((n) => n.trim()).filter(Boolean);
-  const maxStart = Math.min(3, habits.length);
-  const starting = Math.min(startCount, maxStart);
+  const [step, setStep] = useState<Step>('language');
+  const index = STEPS.indexOf(step);
 
   const finish = () => {
-    habits.forEach((name, i) =>
-      createHabit(
-        // Each one gets its own color; icon and color can be changed in the editor.
-        { name, color: HABIT_COLOR_KEYS[i % HABIT_COLOR_KEYS.length], scheduleDays: ALL_DAYS },
-        { state: i < starting ? 'active' : 'queued', today },
-      ),
-    );
-    updateSettings({ onboarded: true });
-    router.replace('/');
-  };
-
-  const skip = () => {
     updateSettings({ onboarded: true });
     router.replace('/');
   };
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
-        <View style={styles.progress} accessible accessibilityLabel={`Step ${step} of 3`}>
-          {[1, 2, 3].map((n) => (
+      <ScrollView contentContainerStyle={styles.content}>
+        <View
+          style={styles.progress}
+          accessible
+          accessibilityLabel={t.onboarding.step(index + 1, STEPS.length)}
+        >
+          {STEPS.map((s, i) => (
             <View
-              key={n}
+              key={s}
               style={[
                 styles.progressStep,
-                { backgroundColor: n <= step ? colors.primary : colors.surfaceAlt },
+                { backgroundColor: i <= index ? colors.primary : colors.surfaceAlt },
               ]}
             />
           ))}
         </View>
 
-        {step === 1 ? (
-          <>
-            <Intro
-              title="Which habits matter to you?"
-              message="List a few. You'll work on them a little at a time."
-            />
-            <View style={styles.block}>
-              {names.map((n, i) => (
-                <TextField
-                  key={i}
-                  placeholder={['Read', 'Move my body', 'Write'][i] ?? 'Another habit'}
-                  value={n}
-                  onChangeText={(t) => setNames(names.map((x, j) => (j === i ? t : x)))}
-                  autoFocus={i === 0}
-                />
-              ))}
-              <Button
-                label="Add another"
-                variant="secondary"
-                block
-                onPress={() => setNames([...names, ''])}
-              />
-            </View>
-            <View style={styles.actions}>
-              <Button
-                label="Next"
-                size="lg"
-                block
-                disabled={habits.length === 0}
-                onPress={() => {
-                  setNames(habits);
-                  setStep(habits.length > 1 ? 2 : 3);
-                }}
-              />
-              <Button label="I'll set things up myself" variant="ghost" block onPress={skip} />
-            </View>
-          </>
-        ) : null}
-
-        {step === 2 ? (
-          <>
-            <Intro
-              title="What matters most?"
-              message="Put the most important habit first. When things slip, you'll bring that one back first."
-            />
-            <Card padded={false}>
-              {habits.map((name, i) => (
-                <View
-                  key={name + i}
-                  style={[
-                    styles.orderRow,
-                    i > 0 && {
-                      borderTopColor: colors.border,
-                      borderTopWidth: StyleSheet.hairlineWidth,
-                    },
-                  ]}
-                >
-                  <RankBadge rank={i + 1} size={24} />
-                  <Text variant="title" style={styles.flex} numberOfLines={3}>
-                    {name}
-                  </Text>
-                  <IconButton
-                    icon={{ ios: 'chevron.up', android: 'keyboard_arrow_up' }}
-                    tone="plain"
-                    disabled={i === 0}
-                    accessibilityLabel={`Move ${name} up`}
-                    onPress={() => setNames(moveItem(habits, i, i - 1))}
-                  />
-                  <IconButton
-                    icon={{ ios: 'chevron.down', android: 'keyboard_arrow_down' }}
-                    tone="plain"
-                    disabled={i === habits.length - 1}
-                    accessibilityLabel={`Move ${name} down`}
-                    onPress={() => setNames(moveItem(habits, i, i + 1))}
-                  />
-                </View>
-              ))}
-            </Card>
-            <View style={styles.actions}>
-              <Button label="Next" size="lg" block onPress={() => setStep(3)} />
-              <Button label="Back" variant="ghost" block onPress={() => setStep(1)} />
-            </View>
-          </>
-        ) : null}
-
-        {step === 3 ? (
-          <>
-            <Intro
-              title="Start small."
-              message="How many do you want to start with? The rest wait in the queue until these feel steady."
-            />
-            <View style={styles.block}>
-              <Segmented
-                accessibilityLabel="Habits to start with"
-                options={Array.from({ length: maxStart }, (_, i) => ({
-                  value: i + 1,
-                  label: String(i + 1),
-                }))}
-                value={starting}
-                onChange={setStartCount}
-              />
-              <Card padded={false}>
-                {habits.map((name, i) => (
-                  <View
-                    key={name + i}
-                    style={[
-                      styles.orderRow,
-                      i > 0 && {
-                        borderTopColor: colors.border,
-                        borderTopWidth: StyleSheet.hairlineWidth,
-                      },
-                    ]}
-                  >
-                    <RankBadge rank={i + 1} size={24} focus={false} />
-                    <Text
-                      variant="title"
-                      color={i < starting ? 'ink' : 'inkMuted'}
-                      style={styles.flex}
-                      numberOfLines={3}
-                    >
-                      {name}
-                    </Text>
-                    <Text variant="label" color={i < starting ? 'primary' : 'inkMuted'}>
-                      {i < starting ? 'Starts today' : 'In the queue'}
-                    </Text>
-                  </View>
-                ))}
-              </Card>
-              <Text variant="label" color="inkMuted">
-                Two minutes counts. You can pick an icon and a color for each habit later.
-              </Text>
-            </View>
-            <View style={styles.actions}>
-              <Button label="Let's begin" size="lg" block onPress={finish} />
-              <Button
-                label="Back"
-                variant="ghost"
-                block
-                onPress={() => setStep(habits.length > 1 ? 2 : 1)}
-              />
-            </View>
-          </>
-        ) : null}
+        {step === 'language' ? <LanguageStep onNext={() => setStep('notifications')} /> : null}
+        {step === 'notifications' ? <NotificationsStep onNext={() => setStep('how')} /> : null}
+        {step === 'how' ? <HowItWorksStep onDone={finish} /> : null}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function LanguageStep({ onNext }: { onNext: () => void }) {
+  const t = useT();
+  const colors = useColors();
+  const current = useLocale();
+
+  // Switching to or from Arabic restarts the app (right-to-left layout); it reopens here.
+  const choose = (locale: Locale) => {
+    if (locale !== current) changeLanguage(locale);
+  };
+
+  return (
+    <>
+      <Intro title={t.onboarding.languageTitle} message={t.onboarding.languageMessage} />
+      <View style={styles.block} accessibilityRole="radiogroup">
+        {LOCALES.map((locale) => {
+          const selected = locale === current;
+          return (
+            <Pressable
+              key={locale}
+              onPress={() => choose(locale)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              style={({ pressed }) => [
+                styles.option,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: selected ? colors.primary : colors.border,
+                  opacity: pressed ? 0.8 : 1,
+                },
+              ]}
+            >
+              <Text variant="title" style={styles.flex}>
+                {LOCALE_NAMES[locale]}
+              </Text>
+              {selected ? (
+                <SymbolIcon
+                  name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }}
+                  size={22}
+                  color={colors.primary}
+                />
+              ) : null}
+            </Pressable>
+          );
+        })}
+      </View>
+      <Button label={t.onboarding.continue} size="lg" block onPress={onNext} />
+    </>
+  );
+}
+
+type Permission = 'unknown' | 'granted' | 'denied';
+
+function NotificationsStep({ onNext }: { onNext: () => void }) {
+  const t = useT();
+  const colors = useColors();
+  const [permission, setPermission] = useState<Permission>('unknown');
+
+  useEffect(() => {
+    Notifications.getPermissionsAsync().then((p) => {
+      if (p.granted) setPermission('granted');
+    });
+  }, []);
+
+  const enable = async () => {
+    const granted = await ensureNotificationPermission();
+    setPermission(granted ? 'granted' : 'denied');
+    if (granted) onNext();
+  };
+
+  return (
+    <>
+      <Intro title={t.onboarding.notificationsTitle} message={t.onboarding.notificationsMessage} />
+      <Card>
+        <View style={styles.block}>
+          {t.onboarding.notificationsReasons.map((reason) => (
+            <View key={reason} style={styles.point}>
+              <SymbolIcon
+                name={{ ios: 'bell.fill', android: 'notifications' }}
+                size={18}
+                color={colors.primary}
+              />
+              <Text style={styles.flex}>{reason}</Text>
+            </View>
+          ))}
+        </View>
+      </Card>
+      <Text variant="label" color="inkMuted">
+        {permission === 'denied' ? t.onboarding.notificationsOff : t.onboarding.notificationsPrivacy}
+      </Text>
+      <View style={styles.actions}>
+        {permission === 'unknown' ? (
+          <>
+            <Button label={t.onboarding.enableNotifications} size="lg" block onPress={enable} />
+            <Button label={t.onboarding.notNow} variant="ghost" block onPress={onNext} />
+          </>
+        ) : (
+          <Button label={t.onboarding.continue} size="lg" block onPress={onNext} />
+        )}
+      </View>
+    </>
+  );
+}
+
+function HowItWorksStep({ onDone }: { onDone: () => void }) {
+  const t = useT();
+  return (
+    <>
+      <Intro title={t.onboarding.howTitle} message={t.onboarding.howMessage} />
+      <View style={styles.block}>
+        {t.onboarding.howPoints.map((p) => (
+          <Card key={p.title}>
+            <Text variant="title">{p.title}</Text>
+            <Text color="inkMuted">{p.body}</Text>
+          </Card>
+        ))}
+      </View>
+      <Button label={t.onboarding.begin} size="lg" block onPress={onDone} />
+    </>
   );
 }
 
@@ -233,13 +200,14 @@ const styles = StyleSheet.create({
   intro: { gap: space.md },
   block: { gap: space.md },
   actions: { gap: space.xs },
-  orderRow: {
+  option: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
-    minHeight: 56,
-    paddingLeft: space.lg,
-    paddingRight: space.sm,
+    minHeight: 60,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
   },
+  point: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   flex: { flex: 1 },
 });

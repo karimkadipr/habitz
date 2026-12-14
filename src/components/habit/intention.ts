@@ -1,5 +1,6 @@
 import { activeAnchor } from '@/engine/stacking';
 import type { Habit } from '@/engine/types';
+import { getT } from '@/i18n';
 
 export interface IntentionSteps {
   /** "After …": the active anchor habit's name, else the free-text cue. */
@@ -29,5 +30,5 @@ export function intentionSteps(habit: Habit, habits: Habit[]): IntentionSteps | 
 /** One line for a list row: "After Coffee". */
 export function cueLine(habit: Habit, habits: Habit[]): string | null {
   const after = intentionSteps(habit, habits)?.after;
-  return after ? `After ${after}` : null;
+  return after ? getT().today.after(after) : null;
 }

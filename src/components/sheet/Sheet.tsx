@@ -13,6 +13,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { useT } from '@/i18n';
 import { motion, radius, space, useColors } from '@/theme';
 
 /** Hidden under the screen's bottom edge, so the opening spring never shows a gap. */
@@ -43,6 +44,7 @@ export function Sheet({
   accessibilityLabel,
   children,
 }: Props) {
+  const t = useT();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
@@ -124,7 +126,7 @@ export function Sheet({
           style={StyleSheet.absoluteFill}
           onPress={dismissible ? onRequestClose : undefined}
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t.sheets.close}
           importantForAccessibility={dismissible ? 'yes' : 'no-hide-descendants'}
         />
       </Animated.View>
@@ -165,11 +167,11 @@ export function Sheet({
 const styles = StyleSheet.create({
   sheet: {
     position: 'absolute',
-    left: 0,
-    right: 0,
+    start: 0,
+    end: 0,
     bottom: -OVERSHOOT,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
+    borderTopStartRadius: radius.xl,
+    borderTopEndRadius: radius.xl,
     borderWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: 0,
     paddingHorizontal: space.gutter + space.xs,

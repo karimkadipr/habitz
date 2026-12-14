@@ -17,6 +17,14 @@ export interface AppSettings {
   appearance: Appearance;
   checkInTime: string | null;
   comebackNudges: boolean;
+  /** null = follow the phone. */
+  language: Language | null;
+}
+
+export type Language = 'en' | 'fr' | 'ar';
+
+export function toLanguage(v: unknown): Language | null {
+  return v === 'en' || v === 'fr' || v === 'ar' ? v : null;
 }
 
 export type Appearance = 'system' | 'light' | 'dark';
@@ -33,6 +41,7 @@ export const defaultSettings: AppSettings = {
   appearance: 'system',
   checkInTime: '20:00',
   comebackNudges: true,
+  language: null,
 };
 
 /** Engine Habit + the fields only the UI needs. */
@@ -58,6 +67,7 @@ export function toHabits(habitRows: HabitRow[]): HabitWithMeta[] {
       cue: h.cue,
       reward: h.reward,
       environment: h.environment,
+      smallVersion: h.smallVersion,
       bundle: h.bundle,
       need: h.need,
       costAmount: h.costAmount,
@@ -89,6 +99,7 @@ export function toSettings(row: SettingsRow | undefined): AppSettings {
         appearance: toAppearance(row.appearance),
         checkInTime: row.checkInTime,
         comebackNudges: row.comebackNudges,
+        language: toLanguage(row.language),
       }
     : defaultSettings;
 }

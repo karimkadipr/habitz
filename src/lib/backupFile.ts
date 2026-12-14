@@ -6,15 +6,17 @@ import { Share } from 'react-native';
 
 import { type Backup, parseBackup } from '@/db/backup';
 import { exportAll } from '@/db/repo';
+import { getT } from '@/i18n';
 
 /**
  * Backups are plain JSON files the user keeps wherever they like (Files, Drive,
  * email to self). Nothing is uploaded by the app itself: the OS share sheet does it.
  */
 export async function shareBackup(now = new Date()) {
+  const t = getT().settings.share;
   const json = JSON.stringify(exportAll(now.toISOString()), null, 2);
   if (!(await Sharing.isAvailableAsync())) {
-    await Share.share({ title: 'Habitz data', message: json });
+    await Share.share({ title: t.title, message: json });
     return;
   }
   const file = new File(Paths.cache, `habitz-${format(now, 'yyyy-MM-dd')}.json`);
@@ -23,7 +25,7 @@ export async function shareBackup(now = new Date()) {
   await Sharing.shareAsync(file.uri, {
     mimeType: 'application/json',
     UTI: 'public.json',
-    dialogTitle: 'Save your Habitz backup',
+    dialogTitle: t.dialogTitle,
   });
 }
 

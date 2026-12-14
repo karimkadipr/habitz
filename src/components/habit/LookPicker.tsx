@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { HABIT_ICON_KEYS, type HabitIcon, habitIcons } from '@/lib/habitIcons';
+import { useT } from '@/i18n';
+import { HABIT_ICON_KEYS, type HabitIcon } from '@/lib/habitIcons';
 import {
   HABIT_COLOR_KEYS,
   type HabitColor,
@@ -50,8 +51,9 @@ export function ColorPicker({
 }) {
   const colors = useColors();
   const dark = useIsDark();
+  const t = useT().editor;
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Color">
+    <View accessibilityRole="radiogroup" accessibilityLabel={t.colorGroup}>
       <Grid columns={COLOR_COLUMNS}>
         {HABIT_COLOR_KEYS.map((key) => {
           const selected = key === value;
@@ -59,7 +61,7 @@ export function ColorPicker({
             <Pressable
               key={key}
               accessibilityRole="radio"
-              accessibilityLabel={key[0].toUpperCase() + key.slice(1)}
+              accessibilityLabel={t.colorName[key]}
               accessibilityState={{ selected }}
               hitSlop={4}
               onPress={() => onChange(key)}
@@ -86,8 +88,9 @@ export function IconPicker({
 }) {
   const colors = useColors();
   const tint = habitTint(color, useIsDark());
+  const t = useT().editor;
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Icon">
+    <View accessibilityRole="radiogroup" accessibilityLabel={t.iconGroup}>
       <Grid columns={ICON_COLUMNS}>
         {HABIT_ICON_KEYS.map((key) => {
           const selected = key === value;
@@ -95,7 +98,7 @@ export function IconPicker({
             <Pressable
               key={key}
               accessibilityRole="radio"
-              accessibilityLabel={habitIcons[key].label}
+              accessibilityLabel={t.iconName[key]}
               accessibilityState={{ selected }}
               onPress={() => onChange(key)}
               style={({ pressed }) => [

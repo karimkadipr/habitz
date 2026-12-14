@@ -1,10 +1,10 @@
-import { format } from 'date-fns';
 import { useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 
 import { Text } from '@/components/ui';
 import type { WeekPoint } from '@/engine/insights';
+import { formatDate, type Messages, useT } from '@/i18n';
 import { fromDateKey } from '@/lib/date';
 import { space, useColors } from '@/theme';
 
@@ -19,13 +19,18 @@ function barPath(x: number, w: number, h: number): string {
   return `M${x},${HEIGHT} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${HEIGHT} Z`;
 }
 
-const weekLabel = (w: WeekPoint) => `Week of ${format(fromDateKey(w.start), 'MMM d')}`;
-const valueLabel = (w: WeekPoint) =>
-  w.ratio === null ? 'nothing scheduled' : `${w.showedUp} of ${w.scheduled} days`;
+type ChartText = Messages['habitPage']['chart'];
+
+const weekLabel = (t: ChartText, w: WeekPoint) =>
+  t.weekOf(formatDate(fromDateKey(w.start), t.weekPattern));
+
+const valueLabel = (t: ChartText, w: WeekPoint) =>
+  w.ratio === null ? t.nothingScheduled : t.daysOf(w.showedUp, w.scheduled);
 
 /** Consistency per week, one hue. Tap a week to read its value. */
 export function WeekBars({ weeks }: { weeks: WeekPoint[] }) {
   const colors = useColors();
+  const t = useT().habitPage.chart;
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState(weeks.length - 1);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
@@ -36,7 +41,7 @@ export function WeekBars({ weeks }: { weeks: WeekPoint[] }) {
   return (
     <View style={styles.wrap}>
       <Text variant="label" color="inkMuted">
-        {current ? `${weekLabel(current)} · ${valueLabel(current)}` : ' '}
+        {current ? `${weekLabel(t, current)} · ${valueLabel(t, current)}` : ' '}
       </Text>
       <View onLayout={onLayout} style={{ height: HEIGHT }}>
         {width > 0 ? (
@@ -75,7 +80,7 @@ export function WeekBars({ weeks }: { weeks: WeekPoint[] }) {
                 style={styles.hit}
                 onPress={() => setSelected(i)}
                 accessibilityRole="button"
-                accessibilityLabel={`${weekLabel(w)}: ${valueLabel(w)}`}
+                accessibilityLabel={`${weekLabel(t, w)}: ${valueLabel(t, w)}`}
               />
             ))}
           </View>

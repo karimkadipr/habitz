@@ -3,6 +3,7 @@ import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import Svg, { Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { type ValleyPoint, VALLEY_HORIZON } from '@/engine/insights';
+import { useT } from '@/i18n';
 import { type as typeScale, useColors } from '@/theme';
 
 const HEIGHT = 160;
@@ -14,6 +15,7 @@ const PAD = { top: 12, right: 64, bottom: 20, left: 4 };
  */
 export function ValleyChart({ points }: { points: ValleyPoint[] }) {
   const colors = useColors();
+  const t = useT().habitPage.chart;
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
@@ -51,7 +53,7 @@ export function ValleyChart({ points }: { points: ValleyPoint[] }) {
             textAnchor="middle"
             {...label}
           >
-            day {VALLEY_HORIZON}
+            {t.day(VALLEY_HORIZON)}
           </SvgText>
           <Path
             d={path((p) => p.effort)}
@@ -62,7 +64,7 @@ export function ValleyChart({ points }: { points: ValleyPoint[] }) {
           />
           <Path d={path((p) => p.results)} stroke={colors.primary} strokeWidth={2} fill="none" />
           <SvgText x={x(last.day) + 6} y={y(last.effort) + 4} fill={colors.inkMuted} {...label}>
-            Effort
+            {t.effort}
           </SvgText>
           <SvgText
             x={x(last.day) + 6}
@@ -70,7 +72,7 @@ export function ValleyChart({ points }: { points: ValleyPoint[] }) {
             fill={colors.ink}
             {...label}
           >
-            Results
+            {t.results}
           </SvgText>
         </Svg>
       ) : null}

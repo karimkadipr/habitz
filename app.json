@@ -107,7 +107,8 @@
       ],
       "expo-status-bar",
       "expo-background-task",
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true,

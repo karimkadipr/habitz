@@ -1,0 +1,9 @@
+expo.modules.apprestart.app-restart-pngs-0 C:\Users\karim\Desktop\HiveAqua\keystone\modules\app-restart\android\build\generated\res\pngs\release
+expo.modules.apprestart.app-restart-updated_navigation_xml-1 C:\Users\karim\Desktop\HiveAqua\keystone\modules\app-restart\android\build\generated\updated_navigation_xml\release
+expo.modules.apprestart.app-restart-mergeReleaseResources-2 C:\Users\karim\Desktop\HiveAqua\keystone\modules\app-restart\android\build\intermediates\incremental\release\mergeReleaseResources\merged.dir
+expo.modules.apprestart.app-restart-mergeReleaseResources-3 C:\Users\karim\Desktop\HiveAqua\keystone\modules\app-restart\android\build\intermediates\incremental\release\mergeReleaseResources\stripped.dir
+expo.modules.apprestart.app-restart-release-4 C:\Users\karim\Desktop\HiveAqua\keystone\modules\app-restart\android\build\intermediates\merged_res\release\mergeReleaseResources
+expo.modules.apprestart.app-restart-release-5 C:\Users\karim\Desktop\HiveAqua\keystone\modules\app-restart\android\build\intermediates\packaged_res\release\packageReleaseResources
+expo.modules.apprestart.app-restart-main-6 C:\Users\karim\Desktop\HiveAqua\keystone\modules\app-restart\android\src\main\res
+expo.modules.apprestart.app-restart-release-7 C:\Users\karim\Desktop\HiveAqua\keystone\modules\app-restart\android\src\release\res
+gradleHome-0 C:\Users\karim\.gradle

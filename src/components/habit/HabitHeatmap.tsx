@@ -3,11 +3,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Dot } from '@/components/ui/DotStrip';
 import { Text } from '@/components/ui';
 import type { DateKey, Habit, Log } from '@/engine/types';
+import { formatDate, useT } from '@/i18n';
+import { fromDateKey } from '@/lib/date';
 import { useColors } from '@/theme';
 
 import { heatmapColumns } from './heatmapGrid';
 
-const ROW_LABELS = ['M', '', 'W', '', 'F', '', 'S'];
+/** Monday first; every other row is labelled. */
+const ROW_DAYS = [1, 2, 3, 4, 5, 6, 0];
 
 type Props = {
   habit: Habit;
@@ -35,6 +38,8 @@ export function HabitHeatmap({
   selected,
 }: Props) {
   const colors = useColors();
+  const t = useT();
+  const rowLabels = ROW_DAYS.map((d, i) => (i % 2 === 0 ? t.habits.dayLetter[d] : ''));
   const columns = heatmapColumns(habit, logs, today, weeks);
   const gap = cell * 0.5;
 
@@ -42,10 +47,10 @@ export function HabitHeatmap({
     <View
       style={styles.row}
       accessible={!onPressDay}
-      accessibilityLabel={`Last ${weeks} weeks of ${habit.name}`}
+      accessibilityLabel={t.habitPage.heatmapA11y(weeks, habit.name)}
     >
       <View style={{ gap }}>
-        {ROW_LABELS.map((l, i) => (
+        {rowLabels.map((l, i) => (
           <View key={i} style={[styles.label, { height: cell }]}>
             <Text variant="caption" color="inkFaint">
               {l}
@@ -64,7 +69,7 @@ export function HabitHeatmap({
                 onPress={() => onPressDay(cellData.date!)}
                 hitSlop={gap / 2}
                 accessibilityRole="button"
-                accessibilityLabel={cellData.date!}
+                accessibilityLabel={formatDate(fromDateKey(cellData.date!), t.habitPage.dayPattern)}
                 style={[
                   styles.cell,
                   { borderRadius: cell },

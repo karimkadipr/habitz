@@ -7,10 +7,11 @@
  * `level` on each log). Levels are gone since version 2: those fields are ignored.
  */
 import { isHealthMetric, validGoal } from '@/engine/health';
+import { getT } from '@/i18n';
 import { DEFAULT_HABIT_ICON, isHabitIcon } from '@/lib/habitIcons';
 import { DEFAULT_HABIT_COLOR, isHabitColor } from '@/theme/habitColors';
 
-import { type HabitRow, type LogRow, type SettingsRow, toAppearance } from './mappers';
+import { type HabitRow, type LogRow, type SettingsRow, toAppearance, toLanguage } from './mappers';
 
 export const EXPORT_VERSION = 2;
 
@@ -43,17 +44,18 @@ function need<T>(v: T | null, what: string): T {
 }
 
 function habitRow(h: unknown, i: number): HabitRow {
-  const at = `Habit ${i + 1}`;
-  if (!isObj(h)) throw new BadBackup(`${at} is not an object.`);
+  const t = getT().settings.backupErrors;
+  const n = i + 1;
+  if (!isObj(h)) throw new BadBackup(t.habitNotObject(n));
   const state = STATES.find((s) => s === h.state);
   const days = Array.isArray(h.scheduleDays) ? h.scheduleDays : null;
   if (!days || days.some((d) => !Number.isInteger(d) || d < 0 || d > 6)) {
-    throw new BadBackup(`${at} has invalid schedule days.`);
+    throw new BadBackup(t.habitBadDays(n));
   }
   const env = Array.isArray(h.environment) ? h.environment : [];
   return {
-    id: need(str(h.id), `${at} has no id.`),
-    name: need(str(h.name), `${at} has no name.`),
+    id: need(str(h.id), t.habitNoId(n)),
+    name: need(str(h.name), t.habitNoName(n)),
     icon: isHabitIcon(h.icon) ? h.icon : DEFAULT_HABIT_ICON,
     color: isHabitColor(h.color) ? h.color : DEFAULT_HABIT_COLOR,
     kind: h.kind === 'break' ? 'break' : 'build',
@@ -66,6 +68,7 @@ function habitRow(h: unknown, i: number): HabitRow {
       .filter(isObj)
       .filter((e) => typeof e.text === 'string')
       .map((e) => ({ text: e.text as string, done: e.done === true })),
+    smallVersion: optStr(h.smallVersion),
     bundle: optStr(h.bundle),
     need: optStr(h.need),
     costAmount: typeof h.costAmount === 'number' && h.costAmount > 0 ? h.costAmount : null,
@@ -75,37 +78,38 @@ function habitRow(h: unknown, i: number): HabitRow {
     validGoal(h.healthMetric, h.healthGoal as number)
       ? { healthMetric: h.healthMetric, healthGoal: h.healthGoal as number }
       : { healthMetric: null, healthGoal: null }),
-    priority: need(int(h.priority), `${at} has no priority.`),
-    state: need(state ?? null, `${at} has an unknown state.`),
+    priority: need(int(h.priority), t.habitNoPriority(n)),
+    state: need(state ?? null, t.habitBadState(n)),
     scheduleDays: days as number[],
     reminderTime: optStr(h.reminderTime),
     plannedStart: optDate(h.plannedStart),
     activatedAt: optDate(h.activatedAt),
-    createdAt: need(date(h.createdAt), `${at} has no creation date.`),
+    createdAt: need(date(h.createdAt), t.habitNoCreated(n)),
   };
 }
 
 export function parseBackup(json: string): ParseResult {
+  const t = getT().settings.backupErrors;
   let raw: unknown;
   try {
     raw = JSON.parse(json);
   } catch {
-    return { ok: false, error: "This file isn't valid JSON." };
+    return { ok: false, error: t.notJson };
   }
   if (!isObj(raw) || raw.app !== 'keystone') {
-    return { ok: false, error: "This isn't a Habitz export." };
+    return { ok: false, error: t.notHabitz };
   }
   if (typeof raw.version !== 'number' || raw.version > EXPORT_VERSION) {
-    return { ok: false, error: 'This export comes from a newer version of Habitz.' };
+    return { ok: false, error: t.tooNew };
   }
   if (!Array.isArray(raw.habits) || !Array.isArray(raw.logs)) {
-    return { ok: false, error: 'The export is missing habits or logs.' };
+    return { ok: false, error: t.missingLists };
   }
 
   try {
     const habits = raw.habits.map(habitRow);
     const ids = new Set(habits.map((h) => h.id));
-    if (ids.size !== habits.length) throw new BadBackup('Two habits share the same id.');
+    if (ids.size !== habits.length) throw new BadBackup(t.duplicateId);
     for (const h of habits) if (h.anchorId && !ids.has(h.anchorId)) h.anchorId = null;
 
     const seen = new Set<string>();
@@ -114,8 +118,8 @@ export function parseBackup(json: string): ParseResult {
       const value = VALUES.find((v) => v === l.value);
       const row = {
         habitId: l.habitId as string,
-        date: need(date(l.date), `Log ${i + 1} has an invalid date.`),
-        value: need(value ?? null, `Log ${i + 1} has an unknown value.`),
+        date: need(date(l.date), t.logBadDate(i + 1)),
+        value: need(value ?? null, t.logBadValue(i + 1)),
         note: optStr(l.note),
       };
       const key = `${row.habitId}@${row.date}`;
@@ -136,6 +140,7 @@ export function parseBackup(json: string): ParseResult {
           // Older backups predate these: keep the defaults.
           checkInTime: 'checkInTime' in s ? optTime(s.checkInTime) : '20:00',
           comebackNudges: s.comebackNudges !== false,
+          language: toLanguage(s.language),
         }
       : null;
 

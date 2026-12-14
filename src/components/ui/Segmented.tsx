@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { I18nManager, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
 
 import { motion, radius, shadow, space, useColors, useIsDark } from '@/theme';
@@ -33,10 +33,12 @@ export function Segmented<T extends string | number>({
     options.findIndex((o) => o.value === value),
   );
   const segment = width / options.length;
+  // Transforms don't flip with the layout: right to left, the thumb slides the other way.
+  const direction = I18nManager.isRTL ? -1 : 1;
 
   const thumb = useAnimatedStyle(() => ({
     width: segment,
-    transform: [{ translateX: withSpring(index * segment, motion.sheetSpring) }],
+    transform: [{ translateX: withSpring(direction * index * segment, motion.sheetSpring) }],
   }));
 
   return (
@@ -80,7 +82,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: PAD,
     bottom: PAD,
-    left: PAD,
+    start: PAD,
     borderRadius: radius.md - PAD,
   },
   segment: {

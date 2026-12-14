@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, Card, Text } from '@/components/ui';
 import type { Habit } from '@/engine/types';
+import { useT } from '@/i18n';
 import { space } from '@/theme';
 
 type Props = {
@@ -11,18 +12,17 @@ type Props = {
 
 /** The one habit to bring back today. Warm, never alarming. */
 export function FocusCard({ habit, onDoMini }: Props) {
+  const t = useT();
   if (habit.kind === 'break') {
     const friction = habit.environment?.find((e) => !e.done)?.text;
     return (
       <Card tone="focus">
         <Text variant="overline" color="inkMuted">
-          A fresh day
+          {t.today.focusBreakOverline}
         </Text>
-        <Text variant="statement">{habit.name} got you. Today is a fresh day.</Text>
+        <Text variant="statement">{t.today.focusBreakTitle(habit.name)}</Text>
         <Text color="inkMuted">
-          {friction
-            ? `Make it a little harder today: ${friction}.`
-            : 'What could make it a little harder today?'}
+          {friction ? t.today.focusBreakFriction(friction) : t.today.focusBreakNoFriction}
         </Text>
       </Card>
     );
@@ -30,12 +30,16 @@ export function FocusCard({ habit, onDoMini }: Props) {
   return (
     <Card tone="focus">
       <Text variant="overline" color="inkMuted">
-        Bring it back
+        {t.today.focusOverline}
       </Text>
-      <Text variant="statement">{habit.name} slipped. Let&apos;s bring it back today.</Text>
-      <Text color="inkMuted">A small version counts. Even two minutes.</Text>
+      <Text variant="statement">{t.today.focusTitle(habit.name)}</Text>
+      <Text color="inkMuted">
+        {habit.smallVersion
+          ? t.today.focusSmallVersion(habit.smallVersion)
+          : t.today.focusSmallVersionDefault}
+      </Text>
       <View style={styles.actions}>
-        <Button label="Did a small version" variant="secondary" onPress={onDoMini} />
+        <Button label={t.today.didSmallVersion} variant="secondary" onPress={onDoMini} />
       </View>
     </Card>
   );

@@ -27,6 +27,14 @@ const TodayWidgetLayout = (props: TodayWidgetProps, env: WidgetEnvironment) => {
   const shown = props.items.filter((item) => !item.done).slice(0, small ? 1 : 3);
   const done = Math.min(props.total, props.done + checked.length);
   const allDone = props.total > 0 && done >= props.total;
+  // Props saved by an older version have no labels until the app redraws the widget.
+  const labels = props.labels ?? {
+    nothingPlanned: '',
+    allDone: '',
+    doneOf: [],
+    countOf: [],
+    done: '',
+  };
 
   return (
     <VStack
@@ -46,7 +54,7 @@ const TodayWidgetLayout = (props: TodayWidgetProps, env: WidgetEnvironment) => {
         <Spacer />
         {props.total > 0 ? (
           <Text modifiers={[font({ textStyle: 'caption' }), foregroundStyle(c.inkMuted)]}>
-            {done} of {props.total}
+            {labels.countOf[done]}
           </Text>
         ) : null}
       </HStack>
@@ -55,13 +63,13 @@ const TodayWidgetLayout = (props: TodayWidgetProps, env: WidgetEnvironment) => {
         <Text
           modifiers={[font({ textStyle: 'headline', design: 'serif' }), foregroundStyle(c.ink)]}
         >
-          Nothing planned today
+          {labels.nothingPlanned}
         </Text>
       ) : allDone || shown.length === 0 ? (
         <Text
           modifiers={[font({ textStyle: 'headline', design: 'serif' }), foregroundStyle(c.ink)]}
         >
-          All done for today
+          {labels.allDone}
         </Text>
       ) : (
         shown.map((item) => {
@@ -95,7 +103,7 @@ const TodayWidgetLayout = (props: TodayWidgetProps, env: WidgetEnvironment) => {
                 <Image systemName="checkmark.circle.fill" color={c.primary} />
               ) : (
                 <Button
-                  label="Done"
+                  label={labels.done}
                   systemImage="checkmark.circle"
                   target={`check:${item.id}`}
                   onPress={() => ({ checked: [...checked, item.id] })}

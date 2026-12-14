@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import type { Log } from '@/engine/types';
 
-import { COMMON_NEEDS, needOptions } from '../slipNeeds';
+import { commonNeeds, needOptions } from '../slipNeeds';
 
 const slip = (date: string, note: string): Log => ({
   habitId: 'h',
@@ -13,7 +13,7 @@ const slip = (date: string, note: string): Log => ({
 
 describe('needOptions', () => {
   it('offers the common needs when nothing was noted yet', () => {
-    expect(needOptions('h', [])).toEqual(COMMON_NEEDS);
+    expect(needOptions('h', [])).toEqual(commonNeeds());
   });
 
   it('puts your own needs first, without duplicates, capped', () => {

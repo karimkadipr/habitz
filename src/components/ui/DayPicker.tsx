@@ -1,11 +1,9 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useT } from '@/i18n';
 import { useColors } from '@/theme';
 
 import { Text } from './Text';
-
-const SHORT = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-const FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 type Props = {
   /** Weekdays 0-6, 0 = Sunday. */
@@ -17,6 +15,7 @@ type Props = {
 
 export function DayPicker({ value, onChange, weekStartsOn = 1 }: Props) {
   const colors = useColors();
+  const t = useT().habits;
   const order = Array.from({ length: 7 }, (_, i) => (i + weekStartsOn) % 7);
 
   const toggle = (day: number) => {
@@ -33,7 +32,7 @@ export function DayPicker({ value, onChange, weekStartsOn = 1 }: Props) {
           <Pressable
             key={day}
             accessibilityRole="checkbox"
-            accessibilityLabel={FULL[day]}
+            accessibilityLabel={t.dayFull[day]}
             accessibilityState={{ checked: on }}
             onPress={() => toggle(day)}
             style={({ pressed }) => [
@@ -45,7 +44,7 @@ export function DayPicker({ value, onChange, weekStartsOn = 1 }: Props) {
             ]}
           >
             <Text variant="label" color={on ? 'onPrimary' : 'inkMuted'}>
-              {SHORT[day]}
+              {t.dayLetter[day]}
             </Text>
           </Pressable>
         );

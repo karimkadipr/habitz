@@ -19,6 +19,7 @@ import {
 } from '@/components/ui';
 import type { HabitWithMeta } from '@/db/mappers';
 import { deleteHabit, reorderHabits, setHabitState } from '@/db/repo';
+import { useT } from '@/i18n';
 import { confirm, toast } from '@/store/overlay';
 import { useKeystone } from '@/store/useKeystone';
 import { space, useColors } from '@/theme';
@@ -32,6 +33,7 @@ const openDetail = (id: string) => router.push({ pathname: '/habit/[id]', params
 
 export default function HabitsScreen() {
   const colors = useColors();
+  const t = useT().habits;
   const { habits, today, maxActive, evaluation } = useKeystone();
   const [showArchived, setShowArchived] = useState(false);
 
@@ -49,7 +51,7 @@ export default function HabitsScreen() {
     const result = readDrop(next, maxActive);
     if (!result.ok) {
       if (result.reason === 'noSlot') {
-        toast(`All ${maxActive} slots are in use. Move one to the queue first, or change the limit in Settings.`);
+        toast(t.noSlot(maxActive));
       }
       return;
     }
@@ -58,15 +60,15 @@ export default function HabitsScreen() {
   };
 
   const rowActions = (h: HabitWithMeta): RowAction[] => [
-    { label: 'Pause', onPress: () => setHabitState(h.id, 'paused', today) },
-    { label: 'Archive', tone: 'muted', onPress: () => setHabitState(h.id, 'archived', today) },
+    { label: t.pause, onPress: () => setHabitState(h.id, 'paused', today) },
+    { label: t.archive, tone: 'muted', onPress: () => setHabitState(h.id, 'archived', today) },
   ];
 
   const confirmDelete = (h: HabitWithMeta) =>
     confirm({
-      title: `Delete "${h.name}"?`,
-      message: 'Its whole history will be removed from this phone.',
-      confirmLabel: 'Delete habit',
+      title: t.deleteTitle(h.name),
+      message: t.deleteMessage,
+      confirmLabel: t.deleteConfirm,
       destructive: true,
       onConfirm: () => deleteHabit(h.id),
     });
@@ -75,11 +77,11 @@ export default function HabitsScreen() {
     return (
       <SafeAreaView edges={['top']} style={[styles.root, { backgroundColor: colors.bg }]}>
         <View style={styles.pad}>
-          <ScreenHeader title="Habits" />
+          <ScreenHeader title={t.title} />
           <EmptyState
-            title="Start with one habit"
-            message="Add the habit that matters most, with its own icon and color."
-            actionLabel="Add a habit"
+            title={t.emptyTitle}
+            message={t.emptyMessage}
+            actionLabel={t.addHabit}
             onAction={() => openEditor()}
           />
         </View>
@@ -97,11 +99,11 @@ export default function HabitsScreen() {
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={
           <ScreenHeader
-            title="Habits"
+            title={t.title}
             right={
               <IconButton
                 icon={{ ios: 'plus', android: 'add' }}
-                accessibilityLabel="Add a habit"
+                accessibilityLabel={t.addHabit}
                 onPress={() => openEditor()}
               />
             }
@@ -111,14 +113,14 @@ export default function HabitsScreen() {
           if (item.kind === 'header') {
             return item.section === 'active' ? (
               <View style={styles.firstHeader}>
-                <SectionHeader title="Active" count={`${activeCount}/${maxActive}`} />
+                <SectionHeader title={t.active} count={`${activeCount}/${maxActive}`} />
               </View>
             ) : (
               <View style={styles.header}>
-                <SectionHeader title="Queue" count={queuedCount} />
+                <SectionHeader title={t.queue} count={queuedCount} />
                 {queuedCount === 0 ? (
                   <Text variant="label" color="inkMuted">
-                    Habits waiting their turn go here. Drag one up when you have a free slot.
+                    {t.queueEmpty}
                   </Text>
                 ) : null}
               </View>
@@ -139,7 +141,7 @@ export default function HabitsScreen() {
         ListFooterComponent={
           <View style={styles.footer}>
             {paused.length > 0 ? (
-              <Section title="Paused" count={paused.length} gap={space.sm + 2}>
+              <Section title={t.paused} count={paused.length} gap={space.sm + 2}>
                 {paused.map((h) => (
                   <StaticRow
                     key={h.id}
@@ -148,9 +150,9 @@ export default function HabitsScreen() {
                     today={today}
                     onPress={() => openDetail(h.id)}
                     actions={[
-                      { label: 'To queue', onPress: () => setHabitState(h.id, 'queued', today) },
+                      { label: t.toQueue, onPress: () => setHabitState(h.id, 'queued', today) },
                       {
-                        label: 'Archive',
+                        label: t.archive,
                         tone: 'muted',
                         onPress: () => setHabitState(h.id, 'archived', today),
                       },
@@ -161,7 +163,7 @@ export default function HabitsScreen() {
             ) : null}
             {archived.length > 0 ? (
               <Section
-                title="Archived"
+                title={t.archived}
                 count={archived.length}
                 gap={space.sm + 2}
                 right={
@@ -172,7 +174,7 @@ export default function HabitsScreen() {
                     onPress={() => setShowArchived(!showArchived)}
                     suppressHighlighting
                   >
-                    {showArchived ? 'Hide' : 'Show'}
+                    {showArchived ? t.hide : t.show}
                   </Text>
                 }
               >
@@ -185,8 +187,8 @@ export default function HabitsScreen() {
                         today={today}
                         onPress={() => openDetail(h.id)}
                         actions={[
-                          { label: 'Restore', onPress: () => setHabitState(h.id, 'queued', today) },
-                          { label: 'Delete', tone: 'muted', onPress: () => confirmDelete(h) },
+                          { label: t.restore, onPress: () => setHabitState(h.id, 'queued', today) },
+                          { label: t.delete, tone: 'muted', onPress: () => confirmDelete(h) },
                         ]}
                       />
                     ))

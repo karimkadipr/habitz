@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { DayMark } from '@/engine/types';
+import { type Messages, useT } from '@/i18n';
 import { type Palette, useColors } from '@/theme';
 
 type Props = {
@@ -11,26 +12,29 @@ type Props = {
   accent?: string;
 };
 
-const labels: Record<DayMark, string> = {
-  done: 'done',
-  mini: 'small version',
-  missed: 'missed',
-  rest: 'rest',
-  future: 'upcoming',
-};
+function markLabels(t: Messages): Record<DayMark, string> {
+  return {
+    done: t.today.dotDone,
+    mini: t.today.dotMini,
+    missed: t.today.dotMissed,
+    rest: t.today.dotRest,
+    future: t.today.dotFuture,
+  };
+}
 
 /**
  * ● done · ◐ mini · ○ missed (hollow, never red) · · rest / future.
  */
 export function DotStrip({ days, size = 8, accent }: Props) {
   const colors = useColors();
+  const t = useT();
   const done = days.filter((d) => d === 'done' || d === 'mini').length;
   const counted = days.filter((d) => d !== 'rest' && d !== 'future').length;
 
   return (
     <View
       accessible
-      accessibilityLabel={`${done} of ${counted} days done`}
+      accessibilityLabel={t.today.dotsA11y(done, counted)}
       style={[styles.row, { gap: size * 0.6 }]}
     >
       {days.map((d, i) => (
@@ -51,6 +55,7 @@ export function Dot({
   colors: Palette;
   accent?: string;
 }) {
+  const labels = markLabels(useT());
   const round = { width: size, height: size, borderRadius: size / 2 };
 
   // A key per mark: Android keeps a reused view's old background shape when only
@@ -65,7 +70,7 @@ export function Dot({
         />
       );
     case 'mini':
-      // Half-filled: left half mini green, right half hollow.
+      // Half-filled: start half mini green, end half hollow (mirrors in RTL).
       return (
         <View
           key="mini"

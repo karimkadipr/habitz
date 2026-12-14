@@ -1,15 +1,17 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui';
+import { useT } from '@/i18n';
 import { radius, space, useColors } from '@/theme';
 
 /** Shown on Today while the weekly review is due. */
 export function ReviewBanner({ onPress }: { onPress: () => void }) {
   const colors = useColors();
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityHint="Opens the weekly review"
+      accessibilityHint={t.today.reviewHint}
       onPress={onPress}
       style={({ pressed }) => [
         styles.banner,
@@ -18,12 +20,12 @@ export function ReviewBanner({ onPress }: { onPress: () => void }) {
     >
       <View style={styles.body}>
         <Text variant="overline" color="inkMuted">
-          Weekly review
+          {t.today.reviewOverline}
         </Text>
-        <Text variant="title">Five minutes to look back and plan the week</Text>
+        <Text variant="title">{t.today.reviewTitle}</Text>
       </View>
       <Text variant="button" color="primary">
-        Start
+        {t.today.reviewStart}
       </Text>
     </Pressable>
   );

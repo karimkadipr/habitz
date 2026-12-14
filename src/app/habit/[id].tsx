@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -11,11 +10,11 @@ import { Button, Card, Chip, ConsistencyRing, Section, Text } from '@/components
 import { Dot } from '@/components/ui/DotStrip';
 import { backdateActivation, clearLog, setEnvironment, setLog } from '@/db/repo';
 import { costKept, slipNeeds } from '@/engine/breaking';
-import { healthGoalLabel, HEALTH_METRICS } from '@/engine/health';
 import { rules } from '@/engine/config';
 import { dayMarks, isScheduled, votes } from '@/engine/rules';
 import { bestStreak, currentStreak } from '@/engine/streaks';
-import type { DayMark, LogValue } from '@/engine/types';
+import type { DayMark, HealthMetric, LogValue } from '@/engine/types';
+import { formatDate, type Messages, useT } from '@/i18n';
 import { addDaysKey, daysBetween, fromDateKey, lastNDays } from '@/lib/date';
 import { healthSource } from '@/lib/health';
 import { useHealthTotals } from '@/lib/healthSync';
@@ -23,33 +22,14 @@ import { showSheet } from '@/store/overlay';
 import { useKeystone } from '@/store/useKeystone';
 import { space, type as typeScale, useColors } from '@/theme';
 
-const MARK_LABEL: Record<DayMark, string> = {
-  done: 'Done',
-  mini: 'Small version',
-  missed: 'Missed',
-  rest: 'Rest',
-  future: 'Not logged yet',
-};
-
-const BREAK_MARK_LABEL: Record<DayMark, string> = {
-  ...MARK_LABEL,
-  done: 'Stayed clear',
-  missed: 'Slipped',
-};
-
-const STATE_LABEL = {
-  active: 'Active',
-  queued: 'In the queue',
-  paused: 'Paused',
-  archived: 'Archived',
-};
-
 const formatAmount = (n: number) =>
   Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '');
 
 export default function HabitDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useColors();
+  const t = useT();
+  const p = t.habitPage;
   const { habits, logs, today, evaluation, loaded } = useKeystone();
   const [shown, setShown] = useState(14);
   const healthTotals = useHealthTotals(today);
@@ -66,7 +46,7 @@ export default function HabitDetailScreen() {
   const status = evaluation.statuses[habit.id];
   const voteCount = votes(habit.id, logs);
   const isBreak = habit.kind === 'break';
-  const markLabel = isBreak ? BREAK_MARK_LABEL : MARK_LABEL;
+  const markLabel: Record<DayMark, string> = isBreak ? { ...p.mark, ...p.breakMark } : p.mark;
   const cost = isBreak ? costKept(habit, logs, today) : null;
   const healthTotal = habit.healthMetric ? healthTotals[habit.healthMetric] : undefined;
   const needs = isBreak ? slipNeeds(habit.id, logs) : [];
@@ -89,17 +69,17 @@ export default function HabitDetailScreen() {
   const own = new Map(logs.filter((l) => l.habitId === habit.id).map((l) => [l.date, l]));
   const dayText = (d: string, mark: DayMark) => {
     const log = own.get(d);
-    if (log?.auto) return isBreak ? 'Clear by default' : 'Done by default';
+    if (log?.auto) return isBreak ? p.clearByDefault : p.doneByDefault;
     const notStarted = !habit.activatedAt || d < habit.activatedAt;
-    if (!log && notStarted && isScheduled(habit, d)) return 'Not logged';
+    if (!log && notStarted && isScheduled(habit, d)) return p.notLogged;
     return markLabel[mark];
   };
   const dayLabel = (d: string) =>
     d === today
-      ? 'Today'
+      ? p.today
       : d === addDaysKey(today, -1)
-        ? 'Yesterday'
-        : format(fromDateKey(d), 'EEE, MMM d');
+        ? p.yesterday
+        : formatDate(fromDateKey(d), p.dayPattern);
 
   const write = (date: string, value: LogValue | null) => {
     if (value === null) clearLog(habit.id, date);
@@ -122,7 +102,7 @@ export default function HabitDetailScreen() {
       message: current ? undefined : dayText(d, mark),
       actions: [
         {
-          label: isBreak ? 'Stayed clear' : 'Done',
+          label: isBreak ? p.sheet.stayedClear : p.sheet.done,
           leading: dot('done'),
           selected: current === 'done',
           onPress: () => write(d, 'done'),
@@ -130,7 +110,7 @@ export default function HabitDetailScreen() {
         ...(isBreak
           ? [
               {
-                label: 'Slipped',
+                label: p.sheet.slipped,
                 leading: dot('missed'),
                 selected: current === 'missed',
                 onPress: () => write(d, 'missed'),
@@ -138,22 +118,22 @@ export default function HabitDetailScreen() {
             ]
           : [
               {
-                label: 'Small version',
-                description: 'Still counts.',
+                label: p.sheet.small,
+                description: p.sheet.smallHint,
                 leading: dot('mini'),
                 selected: current === 'mini',
                 onPress: () => write(d, 'mini'),
               },
               {
-                label: 'Not done',
+                label: p.sheet.notDone,
                 leading: dot('missed'),
                 selected: current === 'missed',
                 onPress: () => write(d, 'missed'),
               },
             ]),
         {
-          label: 'Rest day',
-          description: "Doesn't count for or against you.",
+          label: p.sheet.rest,
+          description: p.sheet.restHint,
           leading: dot('rest'),
           selected: current === 'skipped',
           onPress: () => write(d, 'skipped'),
@@ -161,8 +141,8 @@ export default function HabitDetailScreen() {
         ...(log && !log.auto
           ? [
               {
-                label: 'Clear',
-                description: habit.autoDone ? 'Back to the default.' : 'As if nothing was logged.',
+                label: p.sheet.clear,
+                description: habit.autoDone ? p.sheet.clearToDefault : p.sheet.clearToNothing,
                 leading: dot('future'),
                 onPress: () => write(d, null),
               },
@@ -179,7 +159,7 @@ export default function HabitDetailScreen() {
           title: '',
           headerRight: () => (
             <Button
-              label="Edit"
+              label={p.edit}
               variant="ghost"
               onPress={() => router.push({ pathname: '/habit/edit', params: { id: habit.id } })}
             />
@@ -191,7 +171,7 @@ export default function HabitDetailScreen() {
           <View style={styles.headerTop}>
             <HabitIcon icon={habit.icon} color={habit.color} size={52} />
             <Chip
-              label={`#${habit.priority} · ${STATE_LABEL[habit.state]}`}
+              label={p.badge(habit.priority, p.state[habit.state])}
               tone={habit.state === 'active' ? 'primary' : 'neutral'}
             />
           </View>
@@ -212,35 +192,31 @@ export default function HabitDetailScreen() {
             <ConsistencyRing
               value={status ? status.consistency : null}
               size={104}
-              caption={`last ${rules.consistencyWindowDays}`}
+              caption={p.ringCaption(rules.consistencyWindowDays)}
               accent={tint.fg}
             />
             <View style={styles.status}>
               <Text variant="label" color="inkMuted">
                 {habit.activatedAt && habit.state === 'active'
-                  ? `Active since ${format(fromDateKey(habit.activatedAt), 'MMM d')}`
-                  : STATE_LABEL[habit.state]}
+                  ? p.activeSince(formatDate(fromDateKey(habit.activatedAt), p.activeSincePattern))
+                  : p.state[habit.state]}
               </Text>
               <Text variant="headline">
-                {status?.stable
-                  ? 'Steady.'
-                  : status?.atRisk
-                    ? 'Worth bringing back.'
-                    : 'Building up.'}
+                {status?.stable ? p.steady : status?.atRisk ? p.atRisk : p.building}
               </Text>
             </View>
           </View>
           <View style={[styles.statStrip, { borderTopColor: colors.border }]}>
-            <Stat value={streak} label="current streak" color={tint.fg} />
+            <Stat value={streak} label={p.currentStreak} color={tint.fg} />
             <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-            <Stat value={best} label="best streak" />
+            <Stat value={best} label={p.bestStreak} />
             <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-            <Stat value={voteCount} label={isBreak ? 'days clear' : 'times shown up'} />
+            <Stat value={voteCount} label={isBreak ? p.daysClear : p.timesShownUp} />
           </View>
         </Card>
 
         {steps ? (
-          <Section title="The plan">
+          <Section title={p.plan}>
             <Card>
               <IntentionStepper steps={steps} />
             </Card>
@@ -250,26 +226,23 @@ export default function HabitDetailScreen() {
         {cost ? (
           <Card tone="inset">
             <Text variant="overline" color="inkMuted">
-              Last 30 days
+              {p.last30}
             </Text>
-            <Text variant="headline">
-              {formatAmount(cost.amount)} {cost.unit} kept
-            </Text>
+            <Text variant="headline">{p.kept(formatAmount(cost.amount), cost.unit)}</Text>
             <Text color="inkMuted">
-              {cost.clearDays} {cost.clearDays === 1 ? 'day' : 'days'} clear, at{' '}
-              {formatAmount(habit.costAmount ?? 0)} {cost.unit} a slip.
+              {p.costLine(cost.clearDays, formatAmount(habit.costAmount ?? 0), cost.unit)}
             </Text>
           </Card>
         ) : null}
 
         {isBreak && (habit.need || needs.length > 0) ? (
-          <Section title="The need behind it">
+          <Section title={p.need}>
             <Card>
               {habit.need ? <Text variant="statement">{habit.need}</Text> : null}
               {needs.length > 0 ? (
                 <>
                   <Text variant="label" color="inkMuted">
-                    What you noted when you slipped
+                    {p.slipNotes}
                   </Text>
                   <View style={styles.chips}>
                     {needs.map((n) => (
@@ -284,7 +257,7 @@ export default function HabitDetailScreen() {
 
         {environment.length > 0 ? (
           <Section
-            title={isBreak ? 'Make it harder' : 'Make it easy'}
+            title={isBreak ? p.harder : p.easy}
             count={`${environment.filter((e) => e.done).length}/${environment.length}`}
           >
             <Card padded={false}>
@@ -313,7 +286,7 @@ export default function HabitDetailScreen() {
                     {e.text}
                   </Text>
                   <Text variant="label" color="inkMuted">
-                    {e.done ? 'Set up' : 'To do'}
+                    {e.done ? p.stepSetUp : p.stepToDo}
                   </Text>
                 </Pressable>
               ))}
@@ -321,10 +294,19 @@ export default function HabitDetailScreen() {
           </Section>
         ) : null}
 
+        {!isBreak && habit.smallVersion ? (
+          <Card tone="inset">
+            <Text variant="overline" color="inkMuted">
+              {p.smallVersion}
+            </Text>
+            <Text>{habit.smallVersion}</Text>
+          </Card>
+        ) : null}
+
         {habit.bundle ? (
           <Card tone="inset">
             <Text variant="overline" color="inkMuted">
-              Paired with
+              {p.pairedWith}
             </Text>
             <Text>{habit.bundle}</Text>
           </Card>
@@ -333,27 +315,25 @@ export default function HabitDetailScreen() {
         {!isBreak && habit.healthMetric && habit.healthGoal ? (
           <Card tone="inset">
             <Text variant="overline" color="inkMuted">
-              Checks off by itself
+              {p.autoCheck}
             </Text>
             <Text>
-              At {healthGoalLabel(habit.healthMetric, habit.healthGoal)}
-              {healthSource.name ? `, from ${healthSource.name}` : ''}.
+              {p.autoCheckAt(
+                t.editor.healthGoal[habit.healthMetric](
+                  habit.healthGoal.toLocaleString(t.editor.numberLocale),
+                ),
+                healthSource.name,
+              )}
             </Text>
-            {healthTotal !== undefined ? (
-              <Text variant="label" color="inkMuted">
-                {habit.healthMetric === 'sleepHours' ? 'Last night: ' : 'Today so far: '}
-                {formatHealth(healthTotal, habit.healthMetric === 'sleepHours')}{' '}
-                {HEALTH_METRICS[habit.healthMetric].unit}
-              </Text>
-            ) : (
-              <Text variant="label" color="inkMuted">
-                No data read yet today. Check that Habitz may read it.
-              </Text>
-            )}
+            <Text variant="label" color="inkMuted">
+              {healthTotal !== undefined
+                ? healthTotalLine(t, habit.healthMetric, healthTotal)
+                : p.noHealthData}
+            </Text>
           </Card>
         ) : null}
 
-        <Section title="Last 12 weeks" hint="Tap a day to change it.">
+        <Section title={p.last12Weeks} hint={p.tapDay}>
           <Card>
             <HabitHeatmap
               habit={habit}
@@ -366,7 +346,7 @@ export default function HabitDetailScreen() {
         </Section>
 
         {recent.length > 0 ? (
-          <Section title="Recent days">
+          <Section title={p.recentDays}>
             <Card padded={false}>
               {recent.map(({ date: d, mark }, i) => (
                 <Pressable
@@ -374,7 +354,7 @@ export default function HabitDetailScreen() {
                   onPress={() => editDay(d)}
                   accessibilityRole="button"
                   accessibilityLabel={`${dayLabel(d)}: ${dayText(d, mark)}`}
-                  accessibilityHint="Change this day."
+                  accessibilityHint={p.changeDay}
                   style={({ pressed }) => [
                     styles.dayRow,
                     pressed && { backgroundColor: colors.surfaceAlt },
@@ -394,7 +374,7 @@ export default function HabitDetailScreen() {
             </Card>
             {shown < 84 ? (
               <Button
-                label="Show earlier days"
+                label={p.showEarlier}
                 variant="ghost"
                 onPress={() => setShown((n) => Math.min(n + 14, 84))}
               />
@@ -449,6 +429,14 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });
 
-function formatHealth(v: number, decimals: boolean): string {
-  return decimals ? v.toFixed(1) : Math.floor(v).toLocaleString('en-US');
+/** "Today so far: 4,210 steps", "Last night: 6.8 h". */
+function healthTotalLine(t: Messages, metric: HealthMetric, total: number): string {
+  const sleep = metric === 'sleepHours';
+  const value = formatHealth(total, sleep, t.editor.numberLocale);
+  const unit = t.editor.healthUnit[metric];
+  return sleep ? t.habitPage.lastNight(value, unit) : t.habitPage.todaySoFar(value, unit);
+}
+
+function formatHealth(v: number, decimals: boolean, locale: string): string {
+  return decimals ? v.toFixed(1) : Math.floor(v).toLocaleString(locale);
 }

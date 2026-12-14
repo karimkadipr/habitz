@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Appearance } from 'react-native';
 
 import { isFirstLaunch } from '@/db/repo';
+import { useT } from '@/i18n';
 import { useHealthSync } from '@/lib/healthSync';
 import { useReminderSync } from '@/lib/notifications';
 import { useWidgetSync } from '@/lib/widgetSync';
@@ -12,6 +13,7 @@ import { useColors } from '@/theme';
 
 export default function TabsLayout() {
   const colors = useColors();
+  const t = useT();
   const data = useKeystone();
   useReminderSync(data, data.loaded);
   useWidgetSync(data, data.loaded);
@@ -36,15 +38,15 @@ export default function TabsLayout() {
       labelStyle={{ selected: { color: colors.ink } }}
     >
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t.today.tabToday}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'sun.max', selected: 'sun.max.fill' }} md="today" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="habits">
-        <NativeTabs.Trigger.Label>Habits</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t.today.tabHabits}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="list.number" md="format_list_numbered" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
-        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t.today.tabSettings}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={{ default: 'gearshape', selected: 'gearshape.fill' }}
           md="settings"

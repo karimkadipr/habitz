@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullWindowOverlay } from 'react-native-screens';
 
 import { Button, Text } from '@/components/ui';
+import { useT } from '@/i18n';
 import {
   closeSheet,
   hideToast,
@@ -93,10 +94,11 @@ export function SheetHeader({
 }
 
 function SheetBody({ spec }: { spec: SheetSpec }) {
+  const t = useT();
   const run = (a: SheetAction) => closeSheet(a.onPress);
 
   if (spec.layout === 'list') {
-    const cancel = spec.cancelLabel === undefined ? 'Cancel' : spec.cancelLabel;
+    const cancel = spec.cancelLabel === undefined ? t.sheets.cancel : spec.cancelLabel;
     return (
       <View style={styles.body}>
         <SheetHeader {...spec} />
@@ -240,7 +242,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  toastWrap: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center' },
+  toastWrap: { position: 'absolute', start: space.lg, end: space.lg, alignItems: 'center' },
   toast: {
     flexDirection: 'row',
     alignItems: 'center',
